@@ -17,7 +17,7 @@ const { mockPrisma } = vi.hoisted(() => ({
       count: vi.fn()
     },
     verificationRecord: { updateMany: vi.fn() },
-    listing: { updateMany: vi.fn() },
+    listing: { updateMany: vi.fn(), findMany: vi.fn() },
     auditLog: { create: vi.fn() },
     $transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) => work(mockPrisma))
   }
@@ -48,7 +48,7 @@ const inventory = {
 };
 
 describe("Aryan API foundation", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks(); mockPrisma.listing.findMany.mockResolvedValue([]); });
 
   it("registers a vendor and returns the shared auth token shape", async () => {
     mockPrisma.users.findUnique.mockResolvedValue(null);
@@ -90,6 +90,15 @@ describe("Aryan API foundation", () => {
     }));
   });
 
+  it("allows the browser order idempotency header from the local frontend origin", async () => {
+    const response = await request(app).options("/api/orders")
+      .set("Origin", "http://localhost:5173")
+      .set("Access-Control-Request-Method", "POST")
+      .set("Access-Control-Request-Headers", "authorization,content-type,idempotency-key");
+    expect(response.status).toBe(204);
+    expect(response.headers["access-control-allow-headers"]).toContain("Idempotency-Key");
+  });
+
   it("filters aging data using the current lifecycle calculation", async () => {
     const token = issueAuthToken({ id: vendor.id, role: "VENDOR" }, "dev-only-change-me", "12h");
     mockPrisma.inventoryItem.findMany.mockResolvedValue([inventory]);
@@ -121,7 +130,7 @@ describe("Aryan API foundation", () => {
 
   it("invalidates approval and publication when verified inventory changes", async () => {
     const token = issueAuthToken({ id: vendor.id, role: "VENDOR" }, "dev-only-change-me", "12h");
-    mockPrisma.inventoryItem.findFirst.mockResolvedValueOnce(inventory);
+    mockPrisma.inventoryItem.findFirst.mockResolvedValueOnce(inventory).mockResolvedValueOnce(inventory);
     mockPrisma.inventoryItem.update.mockResolvedValueOnce({ ...inventory, quantity: 3 });
     const response = await request(app).patch(`/api/inventory/${inventory.id}`)
       .set("Authorization", `Bearer ${token}`).send({ quantity: 3 });

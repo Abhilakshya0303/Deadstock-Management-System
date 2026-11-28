@@ -16,6 +16,7 @@ const inventoryFields = z.object({
 const inventoryCreateSchema = inventoryFields.refine((item) => item.purchaseDate <= new Date(), { message: "Purchase date cannot be in the future", path: ["purchaseDate"] })
   .refine((item) => !item.expiryDate || item.expiryDate >= item.purchaseDate, { message: "Expiry date cannot precede purchase date", path: ["expiryDate"] });
 const inventoryUpdateSchema = inventoryFields.partial();
+class InventoryConflict extends Error {}
 const inventoryListQuery = z.object({
   page: z.coerce.number().int().positive().optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
@@ -191,8 +192,22 @@ inventoryRouter.patch("/:id", requireRole("VENDOR"), async (req, res, next) => {
     const materialChange = updateData.product_name !== existing.product_name || updateData.category !== existing.category ||
       updateData.quantity !== existing.quantity || updateData.purchase_date.getTime() !== existing.purchase_date.getTime() ||
       updateData.expiry_date?.getTime() !== existing.expiry_date?.getTime() || updateData.condition !== existing.condition;
+    if (body.quantity !== undefined) {
+      const listings = await prisma.listing.findMany({ where: { inventory_id: existing.id }, select: { quantity: true } });
+      const listedAvailable = listings.reduce((sum: number, listing: { quantity: number }) => sum + listing.quantity, 0);
+      if (body.quantity < listedAvailable) return res.status(409).json({ success: false, error: { message: "Inventory quantity cannot be lower than stock still allocated to listings" } });
+    }
     if (!materialChange && existing.status === "SUBMITTED_FOR_VERIFICATION") updateData.status = existing.status;
     const updated = await prisma.$transaction(async (tx: any) => {
+      const current = await tx.inventoryItem.findFirst({ where: { id: existing.id, vendor_id: req.user!.id } });
+      if (!current || current.quantity !== existing.quantity || current.product_name !== existing.product_name || current.category !== existing.category || current.condition !== existing.condition || current.status !== existing.status || current.purchase_date.getTime() !== existing.purchase_date.getTime() || current.expiry_date?.getTime() !== existing.expiry_date?.getTime()) {
+        throw new InventoryConflict("Inventory changed while this update was being prepared; refresh and retry");
+      }
+      if (body.quantity !== undefined) {
+        const listings = await tx.listing.findMany({ where: { inventory_id: existing.id }, select: { quantity: true } });
+        const listedAvailable = listings.reduce((sum: number, listing: { quantity: number }) => sum + listing.quantity, 0);
+        if (body.quantity < listedAvailable) throw new InventoryConflict("Inventory quantity cannot be lower than stock still allocated to listings");
+      }
       if (materialChange) {
         await tx.verificationRecord.updateMany({ where: { inventory_id: existing.id, verification_status: "VERIFIED" },
           data: { verification_status: "INVALIDATED" } });
@@ -204,10 +219,11 @@ inventoryRouter.patch("/:id", requireRole("VENDOR"), async (req, res, next) => {
         after: { productName: item.product_name, category: item.category, quantity: item.quantity, condition: item.condition, status: item.status },
         request_id: req.requestId ?? null } });
       return item;
-    });
+    }, { isolationLevel: "Serializable" });
 
     res.json({ success: true, data: mapInventory(updated) });
   } catch (error) {
+    if (error instanceof InventoryConflict || (error as { code?: string })?.code === "P2034") return res.status(409).json({ success: false, error: { message: error instanceof Error ? error.message : "Inventory changed concurrently; refresh and retry" } });
     next(error);
   }
 });

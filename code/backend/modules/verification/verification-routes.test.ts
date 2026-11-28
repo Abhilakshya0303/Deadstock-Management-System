@@ -8,6 +8,7 @@ const { mockPrisma } = vi.hoisted(() => ({
     inventoryItem: { findFirst: vi.fn(), update: vi.fn() },
     verificationRecord: { create: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
     listing: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() },
+    auditLog: { create: vi.fn() },
     $transaction: vi.fn(async (work: (tx: any) => Promise<unknown>) => work(mockPrisma))
   }
 }));
@@ -24,6 +25,7 @@ const inventory = {
   id: inventoryId, vendor_id: vendorId, product_name: "Surplus chairs", category: "FURNITURE", quantity: 4,
   condition: "GOOD", status: "DEADSTOCK_FLAGGED"
 };
+const demoProofKey = `demo:image/png:${Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString("base64")}`;
 
 describe("Person 3 verification and marketplace API", () => {
   beforeEach(() => { vi.clearAllMocks(); mockPrisma.verificationRecord.findMany.mockResolvedValue([]); });
@@ -36,11 +38,19 @@ describe("Person 3 verification and marketplace API", () => {
     const response = await request(app)
       .post(`/api/verification/${inventoryId}/submit`)
       .set("Authorization", `Bearer ${vendorToken}`)
-      .send({ proofKey: "demo:image/png;base64,proof" });
+      .send({ proofKey: demoProofKey });
 
     expect(response.status).toBe(201);
     expect(response.body.data).toMatchObject({ ruleResult: "PASS", verificationStatus: "VERIFIED" });
     expect(mockPrisma.inventoryItem.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: "SUBMITTED_FOR_VERIFICATION" } }));
+  });
+
+  it("rejects a client-supplied public proof URL instead of treating it as uploaded evidence", async () => {
+    mockPrisma.inventoryItem.findFirst.mockResolvedValue(inventory);
+    const response = await request(app).post(`/api/verification/${inventoryId}/submit`)
+      .set("Authorization", `Bearer ${vendorToken}`).send({ proofKey: "https://example.invalid/proof.png" });
+    expect(response.status).toBe(400);
+    expect(mockPrisma.verificationRecord.create).not.toHaveBeenCalled();
   });
 
   it("puts regulated stock in the admin queue and lets only an admin approve it", async () => {
@@ -52,10 +62,10 @@ describe("Person 3 verification and marketplace API", () => {
     const submitted = await request(app)
       .post(`/api/verification/${inventoryId}/submit`)
       .set("Authorization", `Bearer ${vendorToken}`)
-      .send({ proofKey: "demo:image/png;base64,proof" });
+      .send({ proofKey: demoProofKey });
     expect(submitted.body.data).toMatchObject({ ruleResult: "MANUAL_REVIEW", verificationStatus: "MANUAL_REVIEW" });
 
-    mockPrisma.verificationRecord.findMany.mockResolvedValue([{ id: "44444444-4444-4444-8444-444444444444", proof_url: "demo:image/png,cHJvb2Y=", inventory: regulated }]);
+    mockPrisma.verificationRecord.findMany.mockResolvedValue([{ id: "44444444-4444-4444-8444-444444444444", proof_url: "demo:image/png:aGVsbG8=", inventory: regulated }]);
     const queue = await request(app).get("/api/verification/admin/queue").set("Authorization", `Bearer ${adminToken}`);
     expect(queue.status).toBe(200);
     expect(queue.body.data).toHaveLength(1);
@@ -78,6 +88,7 @@ describe("Person 3 verification and marketplace API", () => {
     expect(blocked.status).toBe(409);
 
     mockPrisma.verificationRecord.findFirst.mockResolvedValue({ id: "verified-record", verification_status: "VERIFIED" });
+    mockPrisma.listing.findMany.mockResolvedValue([]);
     mockPrisma.listing.create.mockResolvedValue({ id: "listing-id", listing_status: "PUBLISHED" });
     const published = await request(app).post("/api/listings").set("Authorization", `Bearer ${vendorToken}`).send({ inventoryId, title: "Surplus chairs", description: "Four good-condition office chairs.", price: 850, quantity: 2 });
     expect(published.status).toBe(201);

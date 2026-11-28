@@ -1,15 +1,32 @@
 # Person 3 integration contract
 
-This implementation uses the frozen shared contract and has no fake database, inventory, or user data.
+Person 3 routes use the shared Prisma schema and auth middleware. Local demo mode and route tests use in-memory/mock data; deployable order persistence requires the PostgreSQL migration.
 
-Aryan must expose a Prisma client with these agreed models and fields:
+## Shared models
 
-- `inventoryItem`: `id`, `vendor_id`, `product_name`, `category`, `quantity`, `condition`, `status`
-- `verificationRecord`: `id`, `inventory_id`, `submitted_by`, `proof_url`, `verification_status`, `rule_result`, `notes`, `reviewer_id`, `reviewed_at`, `submitted_at`
-- `listing`: `id`, `inventory_id`, `vendor_id`, `title`, `description`, `price`, `quantity`, `listing_status`, `published_at`
+- `inventoryItem`: vendor-owned product, available quantity, category, condition, lifecycle state, purchase and expiry dates.
+- `verificationRecord`: proof object key, current verification state, immutable rule result, reviewer and review timestamps.
+- `listing`: vendor, inventory reference, title, description, INR price, available quantity, publication state and timestamp.
+- `order`: buyer, vendor, idempotency key, state, INR total, reservation/fulfillment/cancellation timestamps.
+- `orderItem`: listing, quantity, snapshotted unit price, product name and listing title.
+- `stockMovement`: inventory/listing/order references, actor, movement type, quantity delta, reason and timestamp.
+- `auditLog`: actor, action, entity reference, before/after JSON, request ID and timestamp. Do not store tokens, proof contents, or secrets.
 
-Required values are unchanged: inventory `DEADSTOCK_FLAGGED` / `SUBMITTED_FOR_VERIFICATION`; verification `PENDING`, `RULE_CHECK`, `PASS`, `REJECT`, `MANUAL_REVIEW`, `VERIFIED`; listing `DRAFT`, `PENDING_VERIFICATION`, `VERIFIED`, `PUBLISHED`, `SOLD`; roles `VENDOR`, `BUYER`, `ADMIN`.
+Required role values remain `VENDOR`, `BUYER`, `ADMIN`. Verification includes `INVALIDATED`; order states are `PENDING`, `CONFIRMED`, `CANCELLED`, and `FULFILLED`; stock movement types are `RESERVED`, `RELEASED`, `FULFILLED`, and `ADJUSTED`.
 
-Aryan's JWT middleware must set `req.user` to `{ id: UUID, role: VENDOR | BUYER | ADMIN }` before the Person 3 routers. This module deliberately derives vendor and reviewer IDs from that identity, never request-body IDs.
+## Order and stock behavior
 
-The Person 3 router mounts are `/api/verification` and `/api/listings`.
+- `inventoryItem.quantity` and `listing.quantity` represent available stock after reservations. Creating a listing allocates part of available inventory without changing the inventory quantity. The sum of listing quantities for an inventory item cannot exceed its current inventory quantity.
+- Order creation requires `Idempotency-Key`, reads price and vendor from the database, snapshots product/listing details, and conditionally decrements listing and inventory quantities in one serializable transaction. Buyer/vendor IDs come from the listing and authenticated token, never the request body.
+- Retrying the same key and payload returns the existing order. Reusing the key for a different listing or quantity returns `409`.
+- Cancelling a pending or confirmed order restores listing and inventory quantities once and records `RELEASED`. Confirming and fulfilling are vendor-only transitions; fulfillment does not decrement stock a second time because reservation already removed the available quantity.
+- Vendor metrics count only persisted `FULFILLED` orders and sum their stored totals.
+- If inventory changes materially, Person 2's transaction invalidates current verification and unpublishes listings. Outstanding orders retain their stock reservation and can be cancelled or completed from their snapshots.
+
+## API surface
+
+- `/api/verification`: upload proof, submit verification, review, and authorized proof access.
+- `/api/listings`: vendor listing management and public marketplace; `POST /:listingId/reserve` remains as a compatibility alias for real order creation.
+- `/api/orders`: create/read orders, cancel, confirm, fulfill, and vendor fulfilled-order metrics.
+
+The JWT middleware must set `req.user` to `{ id: UUID, role }` before these routers. All vendor, buyer, and reviewer identities are derived from that authenticated context.

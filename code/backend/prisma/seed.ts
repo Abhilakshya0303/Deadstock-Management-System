@@ -83,7 +83,7 @@ async function main() {
         data: {
           inventory_id: verifiedInventory.id,
           submitted_by: vendor.id,
-          proof_url: "https://placehold.co/720x420?text=Chair+Batch+Proof",
+          proof_url: "demo:image/png:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/2sAAAAASUVORK5CYII=",
           verification_status: "VERIFIED",
           rule_result: { decision: "PASS", checks: [{ name: "deadstockEligibility", passed: true }] }
         }
@@ -111,7 +111,7 @@ async function main() {
       data: {
         inventory_id: manualReviewInventory.id,
         submitted_by: vendor.id,
-        proof_url: "https://placehold.co/720x420?text=Medical+Batch+Proof",
+        proof_url: "demo:image/png:iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/2sAAAAASUVORK5CYII=",
         verification_status: "MANUAL_REVIEW",
         rule_result: { decision: "MANUAL_REVIEW", checks: [{ name: "regulatedCategory", passed: false, message: "Regulated categories require an administrator review." }] }
       }

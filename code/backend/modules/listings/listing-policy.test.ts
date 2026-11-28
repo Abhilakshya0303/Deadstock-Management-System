@@ -13,4 +13,8 @@ describe("getListingPublicationError", () => {
   it("does not allow more stock than the inventory has", () => {
     expect(getListingPublicationError("VERIFIED", 5, 4)).toMatch(/exceeds/);
   });
+
+  it("does not publish a withdrawn or empty listing", () => {
+    expect(getListingPublicationError("VERIFIED", 0, 4)).toMatch(/at least one/);
+  });
 });

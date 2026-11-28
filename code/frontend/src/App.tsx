@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
-import { AdminReviewPage, BuyerMarketplacePage } from './features/person3/Person3PrototypePages'
+import { AdminReviewPage, BuyerMarketplacePage, OrdersPage, VendorListingsPage } from './features/person3/Person3PrototypePages'
 import { InventoryPage } from './pages/InventoryPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -32,9 +32,17 @@ function App() {
       <Route element={<AppLayout />}>
         <Route path="/marketplace" element={<BuyerMarketplacePage />} />
 
+        <Route element={<ProtectedRoute roles={['VENDOR', 'BUYER', 'ADMIN']} />}>
+          <Route path="/orders" element={<OrdersPage />} />
+        </Route>
+
         <Route element={<ProtectedRoute roles={['VENDOR', 'ADMIN']} />}>
           <Route path="/dashboard" element={<VendorDashboardPage />} />
           <Route path="/inventory" element={<InventoryPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute roles={['VENDOR']} />}>
+          <Route path="/vendor/listings" element={<VendorListingsPage />} />
         </Route>
 
         <Route element={<ProtectedRoute roles={['ADMIN']} />}>

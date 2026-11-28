@@ -30,6 +30,9 @@ export function AppLayout() {
               </NavLink>
             </>
           )}
+          {user?.role === 'VENDOR' && <NavLink to="/vendor/listings" className={navLinkClassName}>
+            Listings
+          </NavLink>}
           {user?.role === 'ADMIN' && (
             <NavLink to="/admin" className={navLinkClassName}>
               Admin queue
@@ -38,6 +41,9 @@ export function AppLayout() {
           <NavLink to="/marketplace" className={navLinkClassName}>
             Marketplace
           </NavLink>
+          {user && <NavLink to="/orders" className={navLinkClassName}>
+            Orders
+          </NavLink>}
         </nav>
         <div className="flex items-center gap-3 text-sm">
           <span className="hidden text-slate-600 sm:inline">

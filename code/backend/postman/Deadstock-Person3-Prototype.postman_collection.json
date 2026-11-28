@@ -6,11 +6,13 @@
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:4000" },
     { "key": "vendorToken", "value": "" },
+    { "key": "buyerToken", "value": "" },
     { "key": "adminToken", "value": "" },
     { "key": "inventoryId", "value": "" },
     { "key": "verificationId", "value": "" },
     { "key": "listingId", "value": "" },
-    { "key": "proofKey", "value": "" }
+    { "key": "proofKey", "value": "" },
+    { "key": "orderId", "value": "" }
   ],
   "item": [
     {
@@ -67,6 +69,36 @@
         "body": { "mode": "raw", "raw": "{ \"listing_status\": \"DRAFT\" }" },
         "url": "{{baseUrl}}/api/listings/{{listingId}}"
       }
+    },
+    {
+      "name": "Vendor - list my listings",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{vendorToken}}" }], "url": "{{baseUrl}}/api/listings/mine" }
+    },
+    {
+      "name": "Buyer - place idempotent order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"listingId\": \"{{listingId}}\",\n  \"quantity\": 1\n}" },
+        "url": "{{baseUrl}}/api/orders"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data?.id) pm.collectionVariables.set('orderId', body.data.id);"] } }]
+    },
+    {
+      "name": "Vendor - confirm order",
+      "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{vendorToken}}" }], "url": "{{baseUrl}}/api/orders/{{orderId}}/confirm" }
+    },
+    {
+      "name": "Vendor - fulfill confirmed order",
+      "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{vendorToken}}" }], "url": "{{baseUrl}}/api/orders/{{orderId}}/fulfill" }
+    },
+    {
+      "name": "Buyer or vendor - cancel and release stock",
+      "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{buyerToken}}" }], "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel" }
+    },
+    {
+      "name": "Vendor - fulfilled order metrics",
+      "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{vendorToken}}" }], "url": "{{baseUrl}}/api/orders/vendor/metrics" }
     }
   ]
 }

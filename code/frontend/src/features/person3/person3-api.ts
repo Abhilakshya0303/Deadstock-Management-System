@@ -1,5 +1,6 @@
 export type RuleResult = "PASS" | "REJECT" | "MANUAL_REVIEW";
 export type VerificationStatus = "PENDING" | "RULE_CHECK" | "PASS" | "REJECT" | "MANUAL_REVIEW" | "VERIFIED";
+export type OrderStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "FULFILLED";
 
 export interface VerificationRecord {
   id: string;
@@ -15,14 +16,35 @@ export interface VerificationRecord {
 
 export interface MarketplaceListing {
   id: string;
+  inventory_id?: string;
+  listing_status?: "DRAFT" | "PUBLISHED" | "SOLD" | "VERIFIED" | "PENDING_VERIFICATION";
   title: string;
   description: string;
   price: number | string;
   quantity: number;
-  inventory: { category: string; condition: string; expiry_date: string | null };
+  inventory: { product_name?: string; category: string; condition: string; expiry_date: string | null };
+}
+
+export interface EligibleInventory {
+  id: string;
+  product_name: string;
+  category: string;
+  condition: string;
+  available_quantity: number;
 }
 
 export interface Page<T> { items: T[]; page: number; pageSize: number; total: number }
+
+export interface OrderRecord {
+  id: string;
+  status: OrderStatus;
+  currency: string;
+  total: string | number;
+  created_at: string;
+  fulfilled_at?: string | null;
+  cancelled_at?: string | null;
+  items: { id: string; quantity: number; unit_price: string | number; product_name_snapshot: string; listing_title_snapshot: string }[];
+}
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
 
@@ -44,5 +66,18 @@ export const person3Api = {
     const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== "").map(([key, value]) => [key, String(value)]));
     return request<Page<MarketplaceListing>>(`/api/listings/marketplace?${query}`);
   },
-  reserveListing: (listingId: string, token: string, quantity: number) => request<{ orderId: string; message: string }>(`/api/listings/${listingId}/reserve`, token, { method: "POST", body: JSON.stringify({ quantity }) })
+  getMyListings: (token: string) => request<MarketplaceListing[]>("/api/listings/mine", token),
+  getEligibleInventory: (token: string) => request<EligibleInventory[]>("/api/listings/eligible-inventory", token),
+  createListing: (input: { inventoryId: string; title: string; description: string; price: number; quantity: number }, token: string) =>
+    request<MarketplaceListing>("/api/listings", token, { method: "POST", body: JSON.stringify(input) }),
+  updateListing: (listingId: string, input: { listing_status?: "DRAFT" | "PUBLISHED"; price?: number; quantity?: number }, token: string) =>
+    request<MarketplaceListing>(`/api/listings/${listingId}`, token, { method: "PATCH", body: JSON.stringify(input) }),
+  withdrawListing: (listingId: string, token: string) => request<void>(`/api/listings/${listingId}`, token, { method: "DELETE" }),
+  reserveListing: (listingId: string, token: string, quantity: number, idempotencyKey: string) =>
+    request<OrderRecord>("/api/orders", token, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify({ listingId, quantity }) }),
+  getOrders: (token: string) => request<OrderRecord[]>("/api/orders", token),
+  getVendorOrderMetrics: (token: string) => request<{ fulfilledOrderCount: number; fulfilledRevenueINR: string }>("/api/orders/vendor/metrics", token),
+  confirmOrder: (orderId: string, token: string) => request<OrderRecord>(`/api/orders/${orderId}/confirm`, token, { method: "PATCH" }),
+  cancelOrder: (orderId: string, token: string) => request<OrderRecord>(`/api/orders/${orderId}/cancel`, token, { method: "PATCH" }),
+  fulfillOrder: (orderId: string, token: string) => request<OrderRecord>(`/api/orders/${orderId}/fulfill`, token, { method: "PATCH" })
 };

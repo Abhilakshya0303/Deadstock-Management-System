@@ -21,8 +21,10 @@ The prototype prioritizes an explainable workflow over advanced automation. Veri
 - Verification outcomes: `PASS`, `REJECT`, `MANUAL_REVIEW`, and `VERIFIED`
 - Administrator queue for regulated or ambiguous inventory
 - Server-side verified-before-published guard for listings
-- Buyer-facing marketplace browse and search experience
-- React screens for login, registration, vendor dashboard, inventory, administrator review, and marketplace
+- Buyer-facing marketplace browse, search, filter, sort, and pagination
+- Idempotent order reservations, cancellation/restock, vendor confirmation and fulfillment
+- Vendor listing management and fulfilled-order metrics
+- React screens for login, registration, vendor dashboard, inventory, listing management, administrator review, marketplace ordering, and order handling
 - Prisma data model, PostgreSQL/Supabase-ready configuration, Supabase Storage integration points, tests, Postman collection, and GitHub Actions CI
 - In-memory demo mode for running the prototype without external services
 
@@ -36,7 +38,8 @@ Node.js + Express + TypeScript backend
  ├── Inventory and ageing lifecycle
  ├── Verification rule engine and proof handling
  ├── Administrator review
- └── Listings and marketplace
+ ├── Listings and verified marketplace
+ └── Orders, stock movements, and audit trail
           ↓
 Prisma ORM → PostgreSQL / Supabase
           ↑
@@ -117,7 +120,9 @@ Open `http://localhost:5173` in a browser.
 3. Use an item older than the deadstock threshold to demonstrate automatic deadstock flagging.
 4. Submit the item for verification with proof.
 5. Sign in as an administrator and review the manual-review item.
-6. Approve the verification and browse the marketplace as a buyer.
+6. Approve verification and publish an available listing.
+7. Place an order as a buyer; the API records it and reduces available stock.
+8. Confirm and fulfill it as the vendor, or cancel it as a buyer/vendor to release stock.
 
 ## Use PostgreSQL and Supabase (optional)
 
@@ -127,10 +132,9 @@ For persistent data and real proof storage, create `code/backend/.env` from [`co
 cd code\backend
 npm run db:generate
 npm run db:migrate
-npm run db:seed
 ```
 
-Create the configured Supabase Storage bucket (default: `verification-proofs`) before testing live proof uploads.
+Use `npm run db:seed` only for development/demo databases; it is disabled in production. Create the configured private Supabase Storage bucket (default: `verification-proofs`) before testing live proof uploads. Production admin accounts are provisioned privately with `npm run db:provision-admin`, not through public registration.
 
 ## Quality checks
 
@@ -157,6 +161,7 @@ npm run build
 - [Prototype demo guide](project-report-prototype-stage/PROTOTYPE_DEMO.md)
 - [Backend foundation notes](docs/person2-foundation.md)
 - [Integration contract](docs/person3-integration-contract.md)
+- [Person 3 release checklist](docs/person3-release-checklist.md)
 - [Project diagrams](docs/Diagrams)
 - [GitHub Pages project site](https://mikean0524.github.io/Deadstock-Management-Stock/)
 
