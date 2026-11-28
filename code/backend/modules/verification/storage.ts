@@ -1,16 +1,49 @@
+import crypto from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-export async function uploadProof(file: Express.Multer.File, inventoryId: string): Promise<string> {
+const MAX_PROOF_BYTES = 5 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
+
+function detectMime(buffer: Buffer): string | undefined {
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
+  if (buffer.length >= 5 && buffer.subarray(0, 5).toString("ascii") === "%PDF-") return "application/pdf";
+}
+
+function config() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.SUPABASE_PROOF_BUCKET ?? "verification-proofs";
-  // In memory-demo mode a data URL is enough to preview the uploaded proof.
-  if (!url || !key) return `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+  if (!url || !key) throw new Error("Proof storage is not configured");
+  return { client: createClient(url, key), bucket: process.env.SUPABASE_PROOF_BUCKET ?? "verification-proofs" };
+}
 
-  const client = createClient(url, key);
-  const path = `${inventoryId}/${Date.now()}-${file.originalname}`;
-  const { error } = await client.storage.from(bucket).upload(path, file.buffer, { contentType: file.mimetype, upsert: false });
+export async function uploadProof(file: Express.Multer.File, inventoryId: string): Promise<string> {
+  if (file.size === 0 || file.size > MAX_PROOF_BYTES) throw new Error("Proof must be between 1 byte and 5 MB");
+  const detectedMime = detectMime(file.buffer);
+  if (!detectedMime || !ALLOWED_TYPES.has(detectedMime) || file.mimetype !== detectedMime) {
+    throw new Error("Proof must be a valid JPEG, PNG, or PDF file");
+  }
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (process.env.NODE_ENV === "production") throw new Error("Proof storage is not configured");
+    return `demo:${file.mimetype}:${file.buffer.toString("base64")}`;
+  }
+  const { client, bucket } = config();
+  const extension = detectedMime === "image/jpeg" ? "jpg" : detectedMime === "image/png" ? "png" : "pdf";
+  const key = `${inventoryId}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await client.storage.from(bucket).upload(key, file.buffer, { contentType: detectedMime, upsert: false });
   if (error) throw new Error(`Proof upload failed: ${error.message}`);
-  const { data } = client.storage.from(bucket).getPublicUrl(path);
-  return data.publicUrl;
+  // Store only the private object key in Prisma; never expose a permanent public URL.
+  return key;
+}
+
+export async function createProofViewUrl(key: string): Promise<string> {
+  if (key.startsWith("demo:")) return `data:${key.slice(5, key.indexOf(":", 5))};base64,${key.slice(key.indexOf(":", 5) + 1)}`;
+  const { client, bucket } = config();
+  const { data, error } = await client.storage.from(bucket).createSignedUrl(key, 5 * 60);
+  if (error || !data?.signedUrl) throw new Error("Could not create an authorized proof link");
+  return data.signedUrl;
+}
+
+export function isDemoProofKey(key: string): boolean {
+  return key.startsWith("demo:");
 }

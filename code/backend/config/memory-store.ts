@@ -25,11 +25,13 @@ function table(rows: Row[], relations?: (row: Row, include?: Row) => Row) {
     async create({ data }: Row) { const row = { id: id(), created_at: now(), ...data }; rows.push(row); return { ...row }; },
     async findUnique({ where, select: fields }: Row) { const row = rows.find((item) => matches(item, where)); return row ? select(row, fields) : null; },
     async findFirst({ where, select: fields, include }: Row = {}) { const row = rows.find((item) => matches(item, where)); return row ? select(relations ? relations(row, include) : row, fields) : null; },
-    async findMany({ where, select: fields, include, orderBy }: Row = {}) {
-      const result = rows.filter((item) => matches(item, where)).map((item) => relations ? relations(item, include) : item);
+    async findMany({ where, select: fields, include, orderBy, skip = 0, take }: Row = {}) {
+      let result = rows.filter((item) => matches(item, where)).map((item) => relations ? relations(item, include) : item);
       if (orderBy) { const [key, direction] = Object.entries(orderBy)[0] as [string, string]; result.sort((a, b) => (a[key] > b[key] ? 1 : -1) * (direction === "desc" ? -1 : 1)); }
+      result = result.slice(skip, take === undefined ? undefined : skip + take);
       return result.map((item) => select(item, fields));
     },
+    async count({ where }: Row = {}) { return rows.filter((item) => matches(item, where)).length; },
     async update({ where, data }: Row) { const row = rows.find((item) => matches(item, where)); if (!row) throw new Error("Record not found"); Object.assign(row, data); return { ...row }; },
     async delete({ where }: Row) { const index = rows.findIndex((item) => matches(item, where)); if (index < 0) throw new Error("Record not found"); return rows.splice(index, 1)[0]; }
   };
@@ -51,6 +53,7 @@ export function createMemoryPrisma() {
     users: table(users),
     inventoryItem: table(inventory),
     verificationRecord: table(verifications, (record, include) => include?.inventory ? { ...record, inventory: { ...inventory.find((item) => item.id === record.inventory_id) } } : { ...record }),
-    listing: table(listings, (listing, include) => include?.inventory ? { ...listing, inventory: { ...inventory.find((item) => item.id === listing.inventory_id) } } : { ...listing })
+    listing: table(listings, (listing, include) => include?.inventory ? { ...listing, inventory: { ...inventory.find((item) => item.id === listing.inventory_id) } } : { ...listing }),
+    async $transaction<T>(work: (tx: any) => Promise<T>) { return work(this); }
   };
 }
