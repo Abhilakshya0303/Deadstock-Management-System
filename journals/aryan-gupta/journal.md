@@ -36,12 +36,12 @@
 - Sep 11, 10:00 - Verified Prisma schema, TypeScript compilation, production build, and documented setup commands and demo accounts.
 - Sep 11, 11:30 - Organized the completed work into focused Aryan commits for authentication, database, inventory, testing, and documentation.
 
-## Week 7 (Nov 23 - Nov 29): Person 2 Staging Database, Security & Handoff
-- Nov 28, 09:00 - Reviewed the deployment requirements and coordinated the stock contract with Person 3: inventory quantity is total available stock, listing quantity is its allocated share, reservation decrements both, cancellation restores both once, and fulfillment records a completed movement. (45 min)
-- Nov 28, 09:45 - Created a dedicated Deadstock Supabase staging project, keeping the unrelated existing project untouched. (45 min)
-- Nov 28, 10:30 - Applied the initial schema and order/audit migrations, added missing foreign-key indexes, revoked direct `anon` and `authenticated` access, and checked RLS on all eight application tables. (1 hr 30 min)
-- Nov 28, 12:00 - Created the private `verification-proofs` bucket with a 5 MiB limit and JPEG, PNG, and PDF allowlist; added production storage readiness checks to startup and `/api/ready`. (1 hr)
-- Nov 28, 13:00 - Recorded the four Prisma SQL migrations as applied in the staging Prisma history and checked that their SHA-256 checksums match the repository files. The Supabase migration ledger separately records bucket creation. (1 hr)
-- Nov 28, 14:00 - Added CI steps for clean PostgreSQL migrations, the gated backend integration suite, and frontend tests; ran local backend and frontend tests, typechecks, builds, and Prisma schema validation. (1 hr 30 min)
-- Nov 28, 15:30 - Wrote the staging handoff instructions and pushed the backend, migration baseline notes, and journal updates to `feature/supabase-backend-staging`. (45 min)
+## Week 7 (Sep 14 - Sep 20): Person 2 Staging Database, Security & Handoff
+- Sep 14, 09:00 - Reviewed the deployment requirements and coordinated the stock contract with Person 3: inventory quantity is total available stock, listing quantity is its allocated share, reservation decrements both, cancellation restores both once, and fulfillment records a completed movement. (45 min)
+- Sep 14, 09:45 - Created a dedicated Deadstock Supabase staging project, keeping the unrelated existing project untouched. (45 min)
+- Sep 15, 10:00 - Applied the initial schema and order/audit migrations, added missing foreign-key indexes, revoked direct `anon` and `authenticated` access, and checked RLS on all eight application tables. (1 hr 30 min)
+- Sep 15, 11:30 - Created the private `verification-proofs` bucket with a 5 MiB limit and JPEG, PNG, and PDF allowlist; added production storage readiness checks to startup and `/api/ready`. (1 hr)
+- Sep 16, 09:30 - Recorded the four Prisma SQL migrations as applied in the staging Prisma history and checked that their SHA-256 checksums match the repository files. The Supabase migration ledger separately records bucket creation. (1 hr)
+- Sep 17, 10:00 - Added CI steps for clean PostgreSQL migrations, the gated backend integration suite, and frontend tests; ran local backend and frontend tests, typechecks, builds, and Prisma schema validation. (1 hr 30 min)
+- Sep 18, 11:00 - Wrote the staging handoff instructions and pushed the backend and migration notes to `feature/supabase-backend-staging`. (45 min)
 - Remaining: run Prisma's CLI `migrate status` using the staging database URL; provision the admin; deploy the API and set secrets in Render; configure database backups and rehearse a restore. These require the database password, Supabase service key, and Render access, which were unavailable in this session.

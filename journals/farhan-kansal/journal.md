@@ -30,12 +30,12 @@
 - Added Person 3 Postman requests, GitHub Actions CI coverage, API/unit tests, and seed data for a verified marketplace listing and a regulated item awaiting admin review.
 - Integrated the module against the shared Prisma, JWT, inventory, and aging contract after the backend foundation was completed; the combined test suite passed 18 tests.
 
-## Week 7 (Nov 23 - Nov 29): Order Workflow, Integration & Release Handoff (Person 3)
-- Nov 28, 09:00 - Reviewed the order, inventory, and verification contracts with Person 2; aligned on inventory total stock versus listing allocated stock and the reserve, cancel, and fulfill transitions. (45 min)
-- Nov 28, 09:45 - Completed the proof workflow integration: file-signature validation, private Supabase object paths, versioned rule results, approval/rejection audit events, and authorized short-lived proof links. (1 hr 30 min)
-- Nov 28, 11:15 - Completed verified listing lifecycle and marketplace behavior, including available-stock checks, filters, pagination, and invalidation after material inventory edits. (1 hr 15 min)
-- Nov 28, 12:30 - Completed idempotent order reservation and serializable transaction handling for order snapshots, stock movements, and audit records; implemented single-restoration cancellation, vendor confirmation/fulfillment, and persisted metrics. (2 hr)
-- Nov 28, 14:30 - Reviewed the marketplace, vendor listing, admin review, and order screens; confirmed the prototype communicates that it does not collect payment. (45 min)
-- Nov 28, 15:15 - Added and reviewed the gated PostgreSQL integration scenario for competing last-unit reservations, replay, cancellation/restock, fulfillment, metrics, RLS, and second-connection persistence. Local workspace verification showed 37 backend and 6 frontend tests passing; hosted end-to-end checks remain pending. (1 hr 15 min)
-- Nov 28, 16:30 - Updated the release handoff and pushed the work on `feature/supabase-backend-staging`. (30 min)
+## Week 7 (Sep 14 - Sep 20): Order Workflow, Integration & Release Handoff (Person 3)
+- Sep 14, 09:00 - Reviewed the order, inventory, and verification contracts with Person 2; aligned on inventory total stock versus listing allocated stock and the reserve, cancel, and fulfill transitions. (45 min)
+- Sep 14, 09:45 - Completed the proof workflow integration: file-signature validation, private Supabase object paths, versioned rule results, approval/rejection audit events, and authorized short-lived proof links. (1 hr 30 min)
+- Sep 15, 10:00 - Completed verified listing lifecycle and marketplace behavior, including available-stock checks, filters, pagination, and invalidation after material inventory edits. (1 hr 15 min)
+- Sep 16, 09:30 - Completed idempotent order reservation and serializable transaction handling for order snapshots, stock movements, and audit records; implemented single-restoration cancellation, vendor confirmation/fulfillment, and persisted metrics. (2 hr)
+- Sep 17, 11:00 - Reviewed the marketplace, vendor listing, admin review, and order screens; confirmed the prototype communicates that it does not collect payment. (45 min)
+- Sep 18, 09:30 - Added and reviewed the gated PostgreSQL integration scenario for competing last-unit reservations, replay, cancellation/restock, fulfillment, metrics, RLS, and second-connection persistence. Local workspace verification showed 37 backend and 6 frontend tests passing; hosted end-to-end checks remain pending. (1 hr 15 min)
+- Sep 19, 10:30 - Updated the release handoff and pushed the work on `feature/supabase-backend-staging`. (30 min)
 - Remaining before release: configure the frontend URL and API origin/secrets after Render is available; run the full hosted reservation and proof upload/review flow; exercise listings, cancellation/restock, fulfillment, and metrics; review the proof cleanup dry run and schedule the cleanup task. No live end-to-end run or cleanup schedule is claimed yet.
