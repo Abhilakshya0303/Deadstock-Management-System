@@ -10,6 +10,7 @@ import { inventoryRouter } from "./modules/inventory/routes.js";
 import { listingRouter } from "./modules/listings/routes.js";
 import { orderRouter } from "./modules/orders/routes.js";
 import { verificationRouter } from "./modules/verification/routes.js";
+import { checkProofStorageReady } from "./modules/verification/storage.js";
 
 export const app = express();
 app.disable("x-powered-by");
@@ -37,10 +38,10 @@ app.get("/api/health", (_req, res) => res.json({ success: true, data: { status: 
 app.get("/api/ready", async (_req, res) => {
   if (process.env.NODE_ENV !== "production") return res.json({ success: true, data: { status: "ready" } });
   try {
-    await prisma.users.count();
+    await Promise.all([prisma.users.count(), checkProofStorageReady()]);
     res.json({ success: true, data: { status: "ready" } });
   } catch {
-    res.status(503).json({ success: false, error: { message: "Database unavailable" } });
+    res.status(503).json({ success: false, error: { message: "A required backend dependency is unavailable" } });
   }
 });
 app.use("/api/auth", authRouter);

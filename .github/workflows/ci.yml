@@ -8,6 +8,20 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: deadstock
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d deadstock"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: code/backend
@@ -19,9 +33,19 @@ jobs:
           cache: npm
           cache-dependency-path: code/backend/package-lock.json
       - run: npm ci
+      - run: npm run db:generate
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Apply migrations to clean PostgreSQL
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deadstock?schema=public
+      - name: Verify orders, stock, persistence, and RLS on PostgreSQL
+        run: npm test -- staging.integration.test.ts
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deadstock?schema=public
+          STAGING_INTEGRATION: "1"
 
   frontend:
     runs-on: ubuntu-latest
@@ -37,4 +61,5 @@ jobs:
           cache-dependency-path: code/frontend/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build

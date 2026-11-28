@@ -118,6 +118,8 @@ model verificationRecord {
   @@map("verification_records")
   @@index([inventory_id, verification_status])
   @@index([verification_status, submitted_at])
+  @@index([submitted_by])
+  @@index([reviewer_id])
 }
 
 model listing {
@@ -178,6 +180,7 @@ model orderItem {
 
   @@map("order_items")
   @@index([listing_id])
+  @@index([order_id])
 }
 
 model stockMovement {
@@ -198,6 +201,8 @@ model stockMovement {
   @@map("stock_movements")
   @@index([inventory_id, created_at])
   @@index([order_id])
+  @@index([listing_id])
+  @@index([actor_id])
 }
 
 model auditLog {

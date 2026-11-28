@@ -19,6 +19,12 @@ function config() {
   return { client: createClient(url, key), bucket: process.env.SUPABASE_PROOF_BUCKET ?? "verification-proofs" };
 }
 
+export async function checkProofStorageReady(): Promise<void> {
+  const { client, bucket } = config();
+  const { data, error } = await client.storage.getBucket(bucket);
+  if (error || !data || data.public) throw new Error("Private proof storage is unavailable");
+}
+
 export function validateProofFile(file: Pick<Express.Multer.File, "size" | "mimetype" | "buffer">): string {
   if (file.size === 0 || file.size > MAX_PROOF_BYTES || file.buffer.length !== file.size) throw new ProofValidationError("Proof must be between 1 byte and 5 MB");
   const detectedMime = detectMime(file.buffer);
