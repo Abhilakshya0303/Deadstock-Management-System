@@ -1,25 +1,30 @@
 # Person 3 release checklist
 
-## Implemented in this prototype
+## Implemented
 
-- Private proof uploads accept JPEG, PNG, and PDF up to 5 MiB, verify file signatures, use random private Supabase object keys, require the stored object to exist before verification submission, and return short-lived signed links only to authorized users.
-- Verification submissions persist versioned rule results and use serializable transactions. Admin decisions require a reason, conditionally transition once, write an audit record, and return rejected inventory to the vendor's deadstock queue.
-- Vendors can create, edit, pause, publish, and withdraw verified listings. Available inventory allocation is checked across listings. Material inventory edits invalidate verification and unpublish listings.
-- Marketplace supports search, category, condition, price bounds, sorting, and pagination; it filters out expired, unverified, unpublished, and zero-stock listings.
-- Buyer orders require an idempotency key. Price and party IDs are server-derived; stock decrements, order snapshots, stock movement, and audit data are written in a serializable Prisma transaction. Concurrent stock changes fail with a conflict rather than overselling.
-- Buyers and vendors can cancel eligible orders; cancellation restores stock exactly once. Vendors confirm and fulfill orders. Fulfilled-order metrics derive only from persisted `FULFILLED` orders.
-- The React UI includes buyer ordering, vendor listing management, and order handling. Postman examples and backend/frontend CI cover the updated API surface.
+- Private verification proof uploads validate JPEG, PNG, and PDF signatures, use private Supabase object keys, and expose short-lived signed links only to authorized users.
+- Verification submissions save versioned rule results. Admin approval or rejection records a reason and audit event; rejected inventory returns to the vendor queue.
+- Vendors can create, edit, pause, publish, and withdraw listings. Listing allocations are checked against available inventory; material inventory edits invalidate verification and unpublish listings.
+- The marketplace filters and pages verified, published, unexpired, in-stock listings.
+- Buyer orders use idempotency keys and server-derived prices and identities. Reservation, order snapshots, stock movement, and audit data are committed in a serializable transaction.
+- Buyers and vendors can cancel eligible orders, restoring stock once. Vendors can confirm and fulfill; fulfilled-order metrics count persisted fulfilled orders only.
+- React screens cover marketplace ordering, vendor listing management, admin verification review, and order handling. Buyers are told that orders reserve stock and payment is not collected in this prototype.
+- Person 2's gated PostgreSQL integration test covers migration-backed stock concurrency, idempotency, cancellation, fulfillment, metrics, RLS flags, and persistence through a second connection.
 
-## Still required before a deployable release
+## Validation completed
 
-1. **Person 2 staging handoff:** Merge the schema/migration commit to the shared `main` branch and apply migrations to a dedicated staging PostgreSQL database. Verify database ownership/RLS behavior and serializable transaction support with the actual runtime database role. No staging database is configured here, so migration and restart-persistence checks are still open.
-2. **Contract review:** Person 2 should confirm the quantity semantics in [person3-integration-contract.md](person3-integration-contract.md): listing and inventory quantity are available stock, reservation decrements both, cancellation restores both, fulfillment does not decrement twice. Confirm the `FULFILLED` movement uses delta `0` because stock was removed at reservation. Keep the database migration aligned with that meaning.
-3. **Payment policy:** No payment processing or payment credentials are implemented. Confirm whether production orders are handled off-platform/pay-on-delivery and make the order UI and terms clear that an order is not a payment receipt.
-4. **Storage setup:** Create a private Supabase bucket named `verification-proofs` (or set `SUPABASE_PROOF_BUCKET`), configure backend secrets from `code/backend/.env.example`, and verify public bucket access is disabled. Production proof uploads fail closed without storage credentials.
-5. **Frontend configuration:** Set `VITE_API_BASE_URL` to the deployed API URL and configure `FRONTEND_ORIGIN` on the API host.
-6. **Release checks:** With staging services configured, run backend tests/typecheck/build and frontend tests/typecheck/build. Exercise proof rejection cases, role authorization, verification review, stock concurrency, idempotency replay/mismatch, listing management, order cancel/fulfill, and fulfilled-only metrics against PostgreSQL.
-7. **Deployment and rollback:** Choose API/database hosting targets, provide secrets through the host's secret manager, deploy to staging first, and record the successful revision. For rollback, redeploy the previous application revision. Do not roll back a schema migration without a reviewed restore plan.
+- Person 2 reports both Prisma migrations applied to a disposable local PostgreSQL 17 database; the gated integration test passed there, including a restart persistence check. See [person2-local-postgres-validation.md](person2-local-postgres-validation.md).
+- Person 2 reviewed and approved the Person 3 stock semantics. `inventoryItem.quantity` is total available stock; each listing quantity is its allocated available portion. Reservation decrements both, cancellation restores both once, and fulfillment records a zero-delta `FULFILLED` movement.
+- In this workspace, 37 backend tests and all 6 frontend tests passed; backend and frontend typechecks and production builds passed. The gated PostgreSQL integration test was skipped because no database is available here; Person 2 reports it passed against their disposable local PostgreSQL instance.
 
-## Current boundary
+## Remaining before deployment
 
-The repository contains a prototype implementation and a GitHub Pages project site. GitHub Pages serves static files; it does not deploy the Express API or provision PostgreSQL/Supabase. No production API host or credentials are configured here, so this checklist does not claim that the backend is deployed.
+1. **Person 2:** Apply migrations and repeat RLS, runtime-role, concurrency, and persistence checks against the actual dedicated Deadstock staging database. The disposable local PostgreSQL results do not validate a hosted project or its credentials.
+2. **Person 2 + Person 3:** Agree and document the production order/payment policy. No payment gateway is implemented; the prototype currently states that payment is not collected.
+3. **Person 3 / deployment owner:** Configure a private `verification-proofs` Supabase bucket, production storage secrets, `VITE_API_BASE_URL`, and API `FRONTEND_ORIGIN`; verify the hosted proof access path.
+4. **Person 3 + Person 2:** Run the gated integration test and full release checks on staging, including role authorization, proof review, listing edits, cancellation after pause/withdrawal, and stock concurrency.
+5. **Project team:** Select API and database hosts, deploy to staging, confirm backups and rollback procedures, and record the deployed revision before production release.
+
+## Deployment boundary
+
+The repository contains a prototype and a GitHub Pages project site. Pages serves static files; it does not deploy the Express API or provision PostgreSQL/Supabase. No managed Deadstock staging or production services are configured here.
