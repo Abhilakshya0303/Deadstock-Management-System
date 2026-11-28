@@ -7,19 +7,22 @@ import {
   listAgingInventory,
   listDeadstockInventory,
   listInventory,
+  updateInventoryItem,
+  type InventoryQueryParams,
 } from './api'
 
 export const inventoryKeys = {
   all: ['inventory'] as const,
+  list: (params?: InventoryQueryParams) => ['inventory', 'list', params] as const,
   aging: ['inventory', 'aging'] as const,
   deadstock: ['inventory', 'deadstock'] as const,
 }
 
-export function useInventory() {
+export function useInventory(params?: InventoryQueryParams) {
   const { token } = useAuth()
   return useQuery({
-    queryKey: inventoryKeys.all,
-    queryFn: () => listInventory(token!),
+    queryKey: inventoryKeys.list(params),
+    queryFn: () => listInventory(token!, params),
     enabled: Boolean(token),
   })
 }
@@ -46,8 +49,8 @@ function useInvalidateInventory() {
   const queryClient = useQueryClient()
   return () => {
     queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
-    queryClient.invalidateQueries({ queryKey: inventoryKeys.aging })
-    queryClient.invalidateQueries({ queryKey: inventoryKeys.deadstock })
+    queryClient.invalidateQueries({ queryKey: ['eligible-inventory'] })
+    queryClient.invalidateQueries({ queryKey: ['vendor-listings'] })
   }
 }
 
@@ -56,6 +59,16 @@ export function useCreateInventoryItem() {
   const invalidate = useInvalidateInventory()
   return useMutation({
     mutationFn: (input: NewInventoryItem) => createInventoryItem(token!, input),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdateInventoryItem() {
+  const { token } = useAuth()
+  const invalidate = useInvalidateInventory()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: Partial<NewInventoryItem> }) =>
+      updateInventoryItem(token!, id, input),
     onSuccess: invalidate,
   })
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { InventoryItem } from '../../types/inventory'
 import { InventoryTable } from './InventoryTable'
@@ -32,29 +32,34 @@ describe('InventoryTable', () => {
     render(<InventoryTable items={items} onDelete={() => {}} />)
 
     expect(screen.getByText('Fresh Item')).toBeInTheDocument()
-    expect(screen.getByText('Active')).toBeInTheDocument()
+    expect(screen.getByText('ACTIVE')).toBeInTheDocument()
     expect(screen.getByText('Aging Item')).toBeInTheDocument()
-    expect(screen.getByText('Aging')).toBeInTheDocument()
+    expect(screen.getByText('AGING [30D+]')).toBeInTheDocument()
     expect(screen.getByText('Deadstock Item')).toBeInTheDocument()
-    expect(screen.getByText('Deadstock')).toBeInTheDocument()
+    expect(screen.getByText('DEADSTOCK')).toBeInTheDocument()
   })
 
   it('shows an empty state when there are no items', () => {
     render(<InventoryTable items={[]} onDelete={() => {}} />)
-    expect(screen.getByText('No inventory items yet.')).toBeInTheDocument()
+    expect(screen.getByText(/No Inventory Manifests Found/i)).toBeInTheDocument()
   })
 
   it('disables delete for items already submitted for verification', () => {
     const items = [makeItem({ status: 'SUBMITTED_FOR_VERIFICATION' })]
     render(<InventoryTable items={items} onDelete={() => {}} />)
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Del' })).toBeDisabled()
   })
 
-  it('calls onDelete with the item id', async () => {
+  it('calls onDelete with the item id upon confirmation', async () => {
     const onDelete = vi.fn()
     const items = [makeItem({ id: 'abc' })]
     render(<InventoryTable items={items} onDelete={onDelete} />)
-    screen.getByRole('button', { name: 'Delete' }).click()
+
+    // Initial click reveals confirmation dialog
+    fireEvent.click(screen.getByRole('button', { name: 'Del' }))
+    // Confirm delete click
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+
     expect(onDelete).toHaveBeenCalledWith('abc')
   })
 })
