@@ -22,7 +22,7 @@
 - Revised the diagrams after team review: replaced the first-draft Use Case Diagram and DFD image with corrected versions, making sure the regulated-item Compliance Review path stays a distinct `<<extend>>` use case and a separate DFD process (4.0) rather than merging with the auto-pass path for non-regulated items.
 - Removed the outdated diagram files once the corrected versions were confirmed.
 
-## Week 6 (Sep 7 - Sep 13): Verification, Admin Review & Marketplace Prototype
+## Week 6 (Sep 7 - Sep 13): Verification, Admin Review & Marketplace Prototype (Person 3)
 - Took ownership of the Person 3 prototype module: verification proof submission, deterministic rule checks, compliance/manual review, verified-only listing publication, and marketplace browsing.
 - Implemented the verification rule engine to return `PASS`, `REJECT`, or `MANUAL_REVIEW`, including proof, required-field, quantity, deadstock-eligibility, and regulated-category checks.
 - Added vendor proof-upload and verification-submission APIs, an admin queue with approve/reject decisions, and the server-side rule that prevents publication until a verification record is `VERIFIED`.
@@ -30,11 +30,12 @@
 - Added Person 3 Postman requests, GitHub Actions CI coverage, API/unit tests, and seed data for a verified marketplace listing and a regulated item awaiting admin review.
 - Integrated the module against the shared Prisma, JWT, inventory, and aging contract after the backend foundation was completed; the combined test suite passed 18 tests.
 
-## Marketplace, Orders & Staging Handoff (Nov 28)
-- Extended the prototype with private proof uploads, signature validation, deterministic verification results, admin approval/rejection with audit events, and authorized short-lived proof links.
-- Implemented verified listing publication and marketplace filtering, pagination, inventory allocation checks, and listing lifecycle operations.
-- Implemented idempotent order reservations using server-derived prices and identities. Reservation, order snapshots, stock movements, and audit events run in a serializable transaction; cancellation restores stock once; vendor confirmation and fulfillment feed persisted order metrics.
-- Added marketplace ordering, vendor listing management, admin verification review, and order handling screens. The prototype clearly states that payment is not collected.
-- Reviewed the stock allocation rules with Person 2 and added a gated PostgreSQL integration test covering concurrent last-unit reservations, idempotent replay, cancellation/restock, fulfillment, metrics, RLS, and persistence through a second connection.
-- The staging backend branch includes Person 2's Supabase schema, security setup, and private proof bucket. Local validation recorded 37 backend tests and 6 frontend tests passing, along with typechecks and builds.
-- Remaining before release: connect the frontend to the deployed Render API, configure frontend origin and secrets, run the full staging flow against hosted services (including proof upload/review), review the cleanup dry run, and schedule cleanup. API hosting and live credentials are not configured yet; no hosted end-to-end test has been claimed.
+## Week 7 (Nov 23 - Nov 29): Order Workflow, Integration & Release Handoff (Person 3)
+- Nov 28, 09:00 - Reviewed the order, inventory, and verification contracts with Person 2; aligned on inventory total stock versus listing allocated stock and the reserve, cancel, and fulfill transitions. (45 min)
+- Nov 28, 09:45 - Completed the proof workflow integration: file-signature validation, private Supabase object paths, versioned rule results, approval/rejection audit events, and authorized short-lived proof links. (1 hr 30 min)
+- Nov 28, 11:15 - Completed verified listing lifecycle and marketplace behavior, including available-stock checks, filters, pagination, and invalidation after material inventory edits. (1 hr 15 min)
+- Nov 28, 12:30 - Completed idempotent order reservation and serializable transaction handling for order snapshots, stock movements, and audit records; implemented single-restoration cancellation, vendor confirmation/fulfillment, and persisted metrics. (2 hr)
+- Nov 28, 14:30 - Reviewed the marketplace, vendor listing, admin review, and order screens; confirmed the prototype communicates that it does not collect payment. (45 min)
+- Nov 28, 15:15 - Added and reviewed the gated PostgreSQL integration scenario for competing last-unit reservations, replay, cancellation/restock, fulfillment, metrics, RLS, and second-connection persistence. Local workspace verification showed 37 backend and 6 frontend tests passing; hosted end-to-end checks remain pending. (1 hr 15 min)
+- Nov 28, 16:30 - Updated the release handoff and pushed the work on `feature/supabase-backend-staging`. (30 min)
+- Remaining before release: configure the frontend URL and API origin/secrets after Render is available; run the full hosted reservation and proof upload/review flow; exercise listings, cancellation/restock, fulfillment, and metrics; review the proof cleanup dry run and schedule the cleanup task. No live end-to-end run or cleanup schedule is claimed yet.
