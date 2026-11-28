@@ -162,6 +162,8 @@ npm run build
 - [Backend foundation notes](docs/person2-foundation.md)
 - [Integration contract](docs/person3-integration-contract.md)
 - [Person 3 release checklist](docs/person3-release-checklist.md)
+- [Test cases (Markdown)](docs/test-cases.md) · [Test cases (PDF)](docs/Deadstock_Test_Cases.pdf)
+- [Gantt chart (Excel)](docs/Deadstock_Gantt_Chart.xlsx) · [Gantt chart (PDF)](docs/Deadstock_Gantt_Chart.pdf)
 - [Project diagrams](docs/Diagrams)
 - [GitHub Pages project site](https://mikean0524.github.io/Deadstock-Management-Stock/)
 
