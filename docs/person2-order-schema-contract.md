@@ -24,4 +24,6 @@ The local route review found matching conditional stock updates, idempotency che
 5. Inventory edits concurrent with reservations either serialize correctly or return a conflict, and material edits invalidate verification and unpublish listings.
 6. Restarting the API preserves users, inventory, proofs, listings, orders, movements, and audit records.
 
-The connected Supabase project visible during this review contains unrelated application tables. It was not changed; no Deadstock staging database was supplied.
+The connected Supabase project visible during this review contains unrelated application tables. It was not changed; no Deadstock managed staging database was supplied. A disposable local PostgreSQL 17 database was used instead; see `person2-local-postgres-validation.md` for results.
+
+The gated `code/backend/staging.integration.test.ts` test creates disposable fixture accounts in the configured database, checks RLS flags and simulated Data API roles when available, races two buyers for the last unit, checks idempotency, cancellation, fulfillment, metrics, and reads the saved order through a second Prisma connection. It is skipped by ordinary `npm test`. Run it only against a dedicated Deadstock staging database after applying migrations, with `DATABASE_URL` set and `STAGING_INTEGRATION=1`; it deletes its own fixtures afterward. A separate server restart check was performed locally.
