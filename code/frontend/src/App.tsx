@@ -17,7 +17,25 @@ function IndexRedirect() {
 }
 
 function LoadingScreen() {
-  return <div className="intro-screen grid min-h-svh place-items-center overflow-hidden bg-slate-950 p-6"><div className="relative text-center text-white"><div className="intro-orbit absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300/20" /><div className="intro-orbit intro-orbit-two absolute left-1/2 top-1/2 h-64 w-64 -translate-x-1/2 -translate-y-1/2 rounded-full border border-indigo-300/15" /><div className="relative mx-auto mb-6 grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-indigo-400 via-violet-400 to-cyan-300 text-4xl text-slate-950 shadow-2xl shadow-indigo-500/40">◈</div><p className="relative text-3xl font-bold tracking-tight">deadstock<span className="text-cyan-300">.</span></p><p className="relative mt-3 text-sm tracking-wide text-slate-400">giving surplus a second story</p><div className="relative mx-auto mt-8 h-1.5 w-52 overflow-hidden rounded-full bg-white/10"><div className="intro-progress h-full rounded-full bg-gradient-to-r from-indigo-400 to-cyan-300" /></div></div></div>
+  return (
+    <div className="grid min-h-svh place-items-center bg-[#171916] p-6 text-[#F3F1E9] bg-grid-overlay">
+      <div className="relative text-center max-w-sm w-full border border-[#383E36] bg-[#1E211D] p-8 shadow-2xl">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center bg-[#C77A45] font-display font-black text-2xl text-[#171916]">
+          DS
+        </div>
+        <p className="font-display text-2xl font-black uppercase tracking-widest text-[#F3F1E9]">
+          DEADSTOCK<span className="text-[#C77A45]">_</span>
+        </p>
+        <p className="mt-2 text-xs font-mono tracking-widest text-[#A4AE78] uppercase">
+          CIRCULAR INVENTORY PROTOCOL
+        </p>
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#A4AE78] animate-ping" />
+          <span className="text-xs font-mono text-[#8E9187]">INITIALIZING SECURE SESSION...</span>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function App() {

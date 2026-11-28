@@ -2,17 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+@layer base {
+  body {
+    background-color: #171916;
+    color: #F3F1E9;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
 }
 
-body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: radial-gradient(circle at 10% 10%, rgba(99,102,241,.15), transparent 30%), radial-gradient(circle at 90% 15%, rgba(34,211,238,.12), transparent 28%), linear-gradient(135deg, #f8fafc, #eef2ff 48%, #f8fafc); }
-.auth-shell { background: radial-gradient(circle at 15% 20%, rgba(34,211,238,.24), transparent 25%), radial-gradient(circle at 80% 80%, rgba(99,102,241,.28), transparent 28%), #0f172a; }
-@keyframes orbit { to { transform: translate(-50%, -50%) rotate(360deg); } }
-@keyframes progress { from { width: 0; } to { width: 100%; } }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-.intro-screen { background: radial-gradient(circle at 50% 45%, rgba(79,70,229,.33), transparent 24%), radial-gradient(circle at 15% 10%, rgba(34,211,238,.12), transparent 24%), #020617; }
-.intro-orbit { animation: orbit 6s linear infinite; }
-.intro-orbit-two { animation-direction: reverse; animation-duration: 10s; }
-.intro-progress { animation: progress 2.1s cubic-bezier(.2,.8,.2,1) forwards; }
-main > * { animation: rise .45s ease both; }
+/* Warehouse grid overlay */
+.bg-grid-overlay {
+  background-size: 24px 24px;
+  background-image: radial-gradient(rgba(164, 174, 120, 0.08) 1px, transparent 1px);
+}
+
+/* Industrial label styling */
+.industrial-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  padding: 2px 8px;
+  border: 1px solid;
+}
+
+/* Industrial stamp look */
+.stamp-badge {
+  font-family: 'Chakra Petch', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+  padding: 2px 8px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Keyframes for subtle industrial telemetry */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #171916;
+}
+::-webkit-scrollbar-thumb {
+  background: #383E36;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #737B55;
+}

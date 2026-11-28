@@ -8,6 +8,9 @@ import type { InventoryCondition, NewInventoryItem } from '../../types/inventory
 interface AddInventoryFormProps {
   onSubmit: (item: NewInventoryItem) => void
   isSubmitting?: boolean
+  initialValues?: Partial<NewInventoryItem>
+  onCancel?: () => void
+  isEditing?: boolean
 }
 
 const EMPTY_FORM = {
@@ -19,8 +22,15 @@ const EMPTY_FORM = {
   condition: 'NEW' as InventoryCondition,
 }
 
-export function AddInventoryForm({ onSubmit, isSubmitting }: AddInventoryFormProps) {
-  const [form, setForm] = useState(EMPTY_FORM)
+export function AddInventoryForm({ onSubmit, isSubmitting, initialValues, onCancel, isEditing }: AddInventoryFormProps) {
+  const [form, setForm] = useState(() => ({
+    productName: initialValues?.productName ?? EMPTY_FORM.productName,
+    category: initialValues?.category ?? EMPTY_FORM.category,
+    quantity: initialValues?.quantity ? String(initialValues.quantity) : EMPTY_FORM.quantity,
+    purchaseDate: initialValues?.purchaseDate ? initialValues.purchaseDate.slice(0, 10) : EMPTY_FORM.purchaseDate,
+    expiryDate: initialValues?.expiryDate ? initialValues.expiryDate.slice(0, 10) : EMPTY_FORM.expiryDate,
+    condition: initialValues?.condition ?? EMPTY_FORM.condition,
+  }))
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -32,57 +42,90 @@ export function AddInventoryForm({ onSubmit, isSubmitting }: AddInventoryFormPro
       expiryDate: form.expiryDate || null,
       condition: form.condition,
     })
-    setForm(EMPTY_FORM)
+    if (!isEditing) setForm(EMPTY_FORM)
   }
 
   return (
-    <form className="grid gap-4 rounded-3xl border border-white bg-white/85 p-6 shadow-xl shadow-slate-900/5 backdrop-blur-sm sm:grid-cols-2 lg:grid-cols-3" onSubmit={handleSubmit}>
-      <div className="sm:col-span-2 lg:col-span-3"><p className="text-sm font-bold uppercase tracking-[.16em] text-indigo-600">New stock</p><h2 className="mt-1 text-xl font-bold">Add an item to your inventory</h2><p className="mt-1 text-sm text-slate-500">The system will automatically assess its lifecycle.</p></div>
-      <TextField
-        label="Product name"
-        value={form.productName}
-        onChange={(event) => setForm((prev) => ({ ...prev, productName: event.target.value }))}
-        required
-      />
-      <TextField
-        label="Category"
-        value={form.category}
-        onChange={(event) => setForm((prev) => ({ ...prev, category: event.target.value }))}
-        required
-      />
-      <TextField
-        label="Quantity"
-        type="number"
-        min={1}
-        value={form.quantity}
-        onChange={(event) => setForm((prev) => ({ ...prev, quantity: event.target.value }))}
-        required
-      />
-      <TextField
-        label="Purchase date"
-        type="date"
-        value={form.purchaseDate}
-        onChange={(event) => setForm((prev) => ({ ...prev, purchaseDate: event.target.value }))}
-        required
-      />
-      <TextField
-        label="Expiry date (optional)"
-        type="date"
-        value={form.expiryDate}
-        onChange={(event) => setForm((prev) => ({ ...prev, expiryDate: event.target.value }))}
-      />
-      <Select
-        label="Condition"
-        value={form.condition}
-        onChange={(event) => setForm((prev) => ({ ...prev, condition: event.target.value as InventoryCondition }))}
-      >
-        <option value="NEW">New</option>
-        <option value="GOOD">Good</option>
-        <option value="DAMAGED">Damaged</option>
-      </Select>
-      <div className="flex items-end">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Adding...' : 'Add item'}
+    <form className="border border-[#383E36] bg-[#1E211D] p-5 sm:p-6 rounded-sm shadow-md" onSubmit={handleSubmit}>
+      <div className="mb-6 flex flex-wrap items-center justify-between border-b border-[#2B3029] pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="industrial-tag border-[#737B55] text-[#A4AE78]">
+              {isEditing ? 'MOD-02 // MANIFEST UPDATE' : 'REG-01 // INTAKE MANIFEST'}
+            </span>
+            <span className="text-xs font-mono text-[#8E9187]">ISO-STOCK-9001</span>
+          </div>
+          <h2 className="font-display text-xl font-bold uppercase tracking-wider text-[#F3F1E9] mt-1">
+            {isEditing ? 'Edit Inventory Item' : 'Ingest New Surplus Stock'}
+          </h2>
+          <p className="text-xs font-mono text-[#8E9187] mt-0.5">
+            Backend will calculate aging lifecycle, deadstock eligibility, and audit retention.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <TextField
+          label="Product / Item Name"
+          hint="SKU or official designation"
+          value={form.productName}
+          onChange={(event) => setForm((prev) => ({ ...prev, productName: event.target.value }))}
+          required
+          autoFocus={!isEditing}
+        />
+        <TextField
+          label="Category"
+          hint="e.g. ELECTRONICS, FURNITURE, TEXTILES"
+          value={form.category}
+          onChange={(event) => setForm((prev) => ({ ...prev, category: event.target.value }))}
+          required
+        />
+        <TextField
+          label="Quantity"
+          hint="Positive integer count"
+          type="number"
+          min={1}
+          value={form.quantity}
+          onChange={(event) => setForm((prev) => ({ ...prev, quantity: event.target.value }))}
+          required
+        />
+        <TextField
+          label="Original Purchase Date"
+          hint="Determines 30d/60d aging"
+          type="date"
+          value={form.purchaseDate}
+          max={new Date().toISOString().slice(0, 10)}
+          onChange={(event) => setForm((prev) => ({ ...prev, purchaseDate: event.target.value }))}
+          required
+        />
+        <TextField
+          label="Expiry Date (If Regulated/Perishable)"
+          hint="Optional"
+          type="date"
+          value={form.expiryDate}
+          min={form.purchaseDate}
+          onChange={(event) => setForm((prev) => ({ ...prev, expiryDate: event.target.value }))}
+        />
+        <Select
+          label="Product Condition"
+          hint="Authentication baseline"
+          value={form.condition}
+          onChange={(event) => setForm((prev) => ({ ...prev, condition: event.target.value as InventoryCondition }))}
+        >
+          <option value="NEW">New (Unopened / Mint)</option>
+          <option value="GOOD">Good (Certified Functional / Surplus)</option>
+          <option value="DAMAGED">Damaged / Liquidation (As-Is)</option>
+        </Select>
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-[#2B3029] pt-4">
+        {onCancel && (
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={isSubmitting}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" variant="primary" disabled={isSubmitting}>
+          {isSubmitting ? (isEditing ? 'Saving Changes...' : 'Recording Item...') : (isEditing ? 'Commit Changes' : 'Confirm & Ingest Stock')}
         </Button>
       </div>
     </form>
