@@ -22,18 +22,18 @@ The Supabase connector does not reveal the project's database password or backen
 - `FRONTEND_ORIGIN`: exact HTTPS frontend origin.
 - `NODE_ENV=production`, `JWT_EXPIRES_IN=1h`, and `SUPABASE_PROOF_BUCKET=verification-proofs`.
 
-The existing migrations were applied through Supabase MCP, so the project has Supabase migration history but no Prisma `_prisma_migrations` history yet. **Before the first `npm run db:migrate` against this project**, baseline each already-applied migration with Prisma's `migrate resolve --applied` using this project's `DATABASE_URL`:
+The migrations were applied through Supabase MCP. Its ledger lists five operations, including creation of the private Storage bucket. Prisma's `_prisma_migrations` table now contains the four SQL migrations with checksums matching the repository files; each is marked applied. The session connector cannot run Prisma CLI to independently confirm `migrate status` because it does not expose a database connection string. When connecting from Render, set `DATABASE_URL` and verify with `npx prisma migrate status` before deploying. The `db:baseline:supabase:*` scripts below are for a fresh project whose schema was applied outside Prisma; **do not run them against this already-baselined staging project**.
 
 ```powershell
 cd code/backend
-npx prisma migrate resolve --applied 20260908000000_init
-npx prisma migrate resolve --applied 20261128000000_person2_order_audit
-npx prisma migrate resolve --applied 20261128010000_foreign_key_indexes
-npx prisma migrate resolve --applied 20261128020000_revoke_data_api_access
+npm run db:baseline:supabase:init
+npm run db:baseline:supabase:orders
+npm run db:baseline:supabase:indexes
+npm run db:baseline:supabase:security
 npx prisma migrate status
 ```
 
-Then run `npm run db:generate`, `npm run db:migrate`, backend tests/typecheck/build, and `STAGING_INTEGRATION=1` integration tests against this dedicated project. Use a private admin account through `npm run db:provision-admin`; never run `db:seed` in production.
+Then run `npx prisma migrate status` and confirm all migrations are applied, followed by `npm run db:generate`, `npm run db:migrate`, backend tests/typecheck/build, and `STAGING_INTEGRATION=1` integration tests against this dedicated project. Use a private admin account through `npm run db:provision-admin`; never run `db:seed` in production.
 
 ## Boundaries still to verify
 
