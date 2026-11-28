@@ -13,6 +13,8 @@ Project: **Deadstock Management Staging** (`pdkurdhnggwbosnelqwb`) in the South 
 
 ## Connect the Express backend
 
+The repository root contains a Render Blueprint (`render.yaml`) for the staging API. It targets the `feature/supabase-backend-staging` branch, uses the Singapore region, and sets `/api/ready` as its health check. Apply the Blueprint in Render, then supply `DATABASE_URL`, `FRONTEND_ORIGIN`, and `SUPABASE_SERVICE_ROLE_KEY` as private environment values when prompted. The blueprint generates `JWT_SECRET` for the service. The free instance may sleep when idle, so use an always-on plan if the live demonstration requires a warm API.
+
 The Supabase connector does not reveal the project's database password or backend secret API key. Obtain them from this project's Supabase dashboard and put them in a private host secret manager or local `code/backend/.env`, never in Git or chat. Set:
 
 - `DATABASE_URL`: PostgreSQL URL for this project, using a runtime connection endpoint compatible with Prisma interactive transactions.
@@ -37,4 +39,4 @@ Then run `npx prisma migrate status` and confirm all migrations are applied, fol
 
 ## Boundaries still to verify
 
-The Express API is not deployed by this Supabase project. Its runtime database role, private Storage upload/signed URL flow, real staging integration tests, CORS/HTTPS, and admin provisioning require backend credentials and a hosting target. Production startup now checks both the database and private proof bucket before listening; `/api/ready` checks them while running.
+The Express API has a Render Blueprint but is not deployed yet. Its runtime database role, private Storage upload/signed URL flow, real staging integration tests, CORS/HTTPS, and admin provisioning require backend credentials and a hosting target. Production startup checks both the database and private proof bucket before listening; `/api/ready` checks them while running. The server handles Render's `SIGTERM` shutdown by closing HTTP connections and disconnecting Prisma.

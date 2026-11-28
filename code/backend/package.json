@@ -10,6 +10,7 @@
     "test": "vitest run --no-file-parallelism --maxWorkers=1",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
     "db:baseline:supabase:init": "prisma migrate resolve --applied 20260908000000_init",
     "db:baseline:supabase:orders": "prisma migrate resolve --applied 20261128000000_person2_order_audit",
     "db:baseline:supabase:indexes": "prisma migrate resolve --applied 20261128010000_foreign_key_indexes",
