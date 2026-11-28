@@ -1,6 +1,10 @@
 import { PrismaClient } from "@prisma/client";
 import { hashPassword } from "../modules/auth/password.js";
 
+if (process.env.NODE_ENV === "production") {
+  throw new Error("Demo seed is disabled in production");
+}
+
 const prisma = new PrismaClient();
 
 async function main() {

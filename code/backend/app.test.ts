@@ -12,8 +12,14 @@ const { mockPrisma } = vi.hoisted(() => ({
     inventoryItem: {
       create: vi.fn(),
       findMany: vi.fn(),
-      findFirst: vi.fn()
-    }
+      findFirst: vi.fn(),
+      update: vi.fn(),
+      count: vi.fn()
+    },
+    verificationRecord: { updateMany: vi.fn() },
+    listing: { updateMany: vi.fn() },
+    auditLog: { create: vi.fn() },
+    $transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) => work(mockPrisma))
   }
 }));
 
@@ -51,7 +57,7 @@ describe("Aryan API foundation", () => {
     const response = await request(app).post("/api/auth/register").send({
       name: vendor.name,
       email: vendor.email,
-      password: "Vendor123!",
+      password: "Vendor123456!",
       role: "VENDOR"
     });
 
@@ -95,5 +101,65 @@ describe("Aryan API foundation", () => {
     expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(1);
     expect(response.body.data[0].status).toBe("DEADSTOCK_FLAGGED");
+  });
+
+  it("rejects forged lifecycle status and preserves vendor ownership on updates", async () => {
+    const token = issueAuthToken({ id: vendor.id, role: "VENDOR" }, "dev-only-change-me", "12h");
+    const forged = await request(app).patch(`/api/inventory/${inventory.id}`)
+      .set("Authorization", `Bearer ${token}`).send({ status: "SUBMITTED_FOR_VERIFICATION" });
+    expect(forged.status).toBe(400);
+    expect(mockPrisma.inventoryItem.update).not.toHaveBeenCalled();
+
+    mockPrisma.inventoryItem.findFirst.mockResolvedValueOnce(null);
+    const otherVendor = await request(app).patch(`/api/inventory/${inventory.id}`)
+      .set("Authorization", `Bearer ${token}`).send({ quantity: 8 });
+    expect(otherVendor.status).toBe(404);
+    expect(mockPrisma.inventoryItem.findFirst).toHaveBeenCalledWith({
+      where: { id: inventory.id, vendor_id: vendor.id }
+    });
+  });
+
+  it("invalidates approval and publication when verified inventory changes", async () => {
+    const token = issueAuthToken({ id: vendor.id, role: "VENDOR" }, "dev-only-change-me", "12h");
+    mockPrisma.inventoryItem.findFirst.mockResolvedValueOnce(inventory);
+    mockPrisma.inventoryItem.update.mockResolvedValueOnce({ ...inventory, quantity: 3 });
+    const response = await request(app).patch(`/api/inventory/${inventory.id}`)
+      .set("Authorization", `Bearer ${token}`).send({ quantity: 3 });
+    expect(response.status).toBe(200);
+    expect(mockPrisma.verificationRecord.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { inventory_id: inventory.id, verification_status: "VERIFIED" }, data: { verification_status: "INVALIDATED" }
+    }));
+    expect(mockPrisma.listing.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { inventory_id: inventory.id, listing_status: "PUBLISHED" }, data: { listing_status: "DRAFT" }
+    }));
+    expect(mockPrisma.auditLog.create).toHaveBeenCalled();
+  });
+
+  it("bounds inventory pagination and retains owner filtering", async () => {
+    const token = issueAuthToken({ id: vendor.id, role: "VENDOR" }, "dev-only-change-me", "12h");
+    mockPrisma.inventoryItem.findMany.mockResolvedValue([inventory]);
+    mockPrisma.inventoryItem.count.mockResolvedValue(1);
+    const response = await request(app).get("/api/inventory?page=1&pageSize=10")
+      .set("Authorization", `Bearer ${token}`);
+    expect(response.status).toBe(200);
+    expect(response.body.meta).toEqual({ total: 1, page: 1, pageSize: 10 });
+    expect(mockPrisma.inventoryItem.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { vendor_id: vendor.id }, skip: 0, take: 10
+    }));
+    const invalid = await request(app).get("/api/inventory?pageSize=1000")
+      .set("Authorization", `Bearer ${token}`);
+    expect(invalid.status).toBe(400);
+  });
+
+  it("rejects admin inventory mutation and client-owned stock status", async () => {
+    const adminToken = issueAuthToken({ id: vendor.id, role: "ADMIN" }, "dev-only-change-me", "12h");
+    const admin = await request(app).post("/api/inventory").set("Authorization", `Bearer ${adminToken}`)
+      .send({ productName: "Chairs", category: "FURNITURE", quantity: 2, purchaseDate: "2025-01-01", condition: "GOOD" });
+    expect(admin.status).toBe(403);
+    const vendorToken = issueAuthToken({ id: vendor.id, role: "VENDOR" }, "dev-only-change-me", "12h");
+    const forged = await request(app).post("/api/inventory").set("Authorization", `Bearer ${vendorToken}`)
+      .send({ productName: "Chairs", category: "FURNITURE", quantity: 2, purchaseDate: "2025-01-01", condition: "GOOD", status: "DEADSTOCK_FLAGGED" });
+    expect(forged.status).toBe(400);
+    expect(mockPrisma.inventoryItem.create).not.toHaveBeenCalled();
   });
 });

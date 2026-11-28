@@ -8,6 +8,7 @@ const users: Row[] = [];
 const inventory: Row[] = [];
 const verifications: Row[] = [];
 const listings: Row[] = [];
+const auditLogs: Row[] = [];
 
 function matches(row: Row, where: Row = {}): boolean {
   return Object.entries(where).every(([key, value]) => {
@@ -33,6 +34,7 @@ function table(rows: Row[], relations?: (row: Row, include?: Row) => Row) {
     },
     async count({ where }: Row = {}) { return rows.filter((item) => matches(item, where)).length; },
     async update({ where, data }: Row) { const row = rows.find((item) => matches(item, where)); if (!row) throw new Error("Record not found"); Object.assign(row, data); return { ...row }; },
+    async updateMany({ where, data }: Row) { const found = rows.filter((item) => matches(item, where)); found.forEach((row) => Object.assign(row, data)); return { count: found.length }; },
     async delete({ where }: Row) { const index = rows.findIndex((item) => matches(item, where)); if (index < 0) throw new Error("Record not found"); return rows.splice(index, 1)[0]; }
   };
 }
@@ -54,6 +56,7 @@ export function createMemoryPrisma() {
     inventoryItem: table(inventory),
     verificationRecord: table(verifications, (record, include) => include?.inventory ? { ...record, inventory: { ...inventory.find((item) => item.id === record.inventory_id) } } : { ...record }),
     listing: table(listings, (listing, include) => include?.inventory ? { ...listing, inventory: { ...inventory.find((item) => item.id === listing.inventory_id) } } : { ...listing }),
+    auditLog: table(auditLogs),
     async $transaction<T>(work: (tx: any) => Promise<T>) { return work(this); }
   };
 }

@@ -11,4 +11,9 @@ describe("auth token helpers", () => {
     const token = issueAuthToken({ id: "user-1", role: "VENDOR" }, "secret", "1h");
     expect(() => verifyAuthToken(token, "different")).toThrow();
   });
+
+  it("rejects malformed tokens and invalid expiry configuration", () => {
+    expect(() => issueAuthToken({ id: "user-1", role: "VENDOR" }, "secret", "forever")).toThrow();
+    expect(() => verifyAuthToken("not.a.jwt", "secret")).toThrow();
+  });
 });

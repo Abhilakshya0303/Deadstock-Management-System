@@ -1,5 +1,14 @@
 import "dotenv/config";
 import { env } from "./config/env.js";
 import { app } from "./app.js";
+import { prisma } from "./config/prisma.js";
 
-app.listen(env.PORT, () => console.log(`API listening on port ${env.PORT}`));
+async function main() {
+  if (process.env.NODE_ENV === "production") {
+    await prisma.$connect();
+    await prisma.users.count();
+  }
+  app.listen(env.PORT, () => console.log(`API listening on port ${env.PORT}`));
+}
+
+main().catch((error) => { console.error("API startup failed", error); process.exitCode = 1; });

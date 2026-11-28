@@ -9,7 +9,9 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 // Keep this intentionally loose: the memory adapter implements only the calls used by routes.
 export const prisma: any = process.env.DATABASE_URL
   ? globalForPrisma.prisma ?? new PrismaClient()
-  : createMemoryPrisma();
+  : process.env.NODE_ENV === "production"
+    ? (() => { throw new Error("DATABASE_URL is required in production"); })()
+    : createMemoryPrisma();
 
 if (process.env.DATABASE_URL && process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
