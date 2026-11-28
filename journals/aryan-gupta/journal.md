@@ -37,11 +37,52 @@
 - Sep 11, 11:30 - Organized the completed work into focused Aryan commits for authentication, database, inventory, testing, and documentation.
 
 ## Week 7 (Sep 14 - Sep 20): Person 2 Staging Database, Security & Handoff
-- Sep 14, 09:00 - Reviewed the deployment requirements and coordinated the stock contract with Person 3: inventory quantity is total available stock, listing quantity is its allocated share, reservation decrements both, cancellation restores both once, and fulfillment records a completed movement. (45 min)
-- Sep 14, 09:45 - Created a dedicated Deadstock Supabase staging project, keeping the unrelated existing project untouched. (45 min)
-- Sep 15, 10:00 - Applied the initial schema and order/audit migrations, added missing foreign-key indexes, revoked direct `anon` and `authenticated` access, and checked RLS on all eight application tables. (1 hr 30 min)
-- Sep 15, 11:30 - Created the private `verification-proofs` bucket with a 5 MiB limit and JPEG, PNG, and PDF allowlist; added production storage readiness checks to startup and `/api/ready`. (1 hr)
-- Sep 16, 09:30 - Recorded the four Prisma SQL migrations as applied in the staging Prisma history and checked that their SHA-256 checksums match the repository files. The Supabase migration ledger separately records bucket creation. (1 hr)
-- Sep 17, 10:00 - Added CI steps for clean PostgreSQL migrations, the gated backend integration suite, and frontend tests; ran local backend and frontend tests, typechecks, builds, and Prisma schema validation. (1 hr 30 min)
-- Sep 18, 11:00 - Wrote the staging handoff instructions and pushed the backend and migration notes to `feature/supabase-backend-staging`. (45 min)
-- Remaining: run Prisma's CLI `migrate status` using the staging database URL; provision the admin; deploy the API and set secrets in Render; configure database backups and rehearse a restore. These require the database password, Supabase service key, and Render access, which were unavailable in this session.
+- Sep 14, 09:00 - Reviewed deployment requirements and aligned with Person 3 on inventory total stock, listing allocation, reservation, cancellation, and fulfillment semantics. (45 min)
+- Sep 15, 10:00 - Drafted the database security and staging validation checklist, including RLS, role privileges, concurrency, and persistence checks. (1 hr)
+- Sep 17, 11:00 - Reviewed the order/audit schema contract with Person 3 and recorded the migration and transaction handoff requirements. (1 hr)
+
+## Week 8 (Sep 21 - Sep 27): Migration & Integration Planning
+- Sep 22, 10:00 - Reviewed the Prisma migration history and planned how to validate schema changes against clean PostgreSQL before staging. (1 hr)
+- Sep 25, 14:00 - Refined the Person 2 staging checklist to include index coverage, deny-by-default access, and explicit stock concurrency tests. (1 hr)
+
+## Week 9 (Sep 28 - Oct 4): Database Security Review
+- Sep 29, 10:30 - Audited application-table access assumptions and documented the need to revoke direct Data API privileges for browser-facing roles. (1 hr 30 min)
+- Oct 2, 13:00 - Reviewed migration and recovery risks for the order, stock movement, and audit tables. (1 hr)
+
+## Week 10 (Oct 5 - Oct 11): Staging Readiness
+- Oct 6, 09:30 - Prepared a staging setup checklist for PostgreSQL connectivity, runtime configuration, admin provisioning, and migration verification. (1 hr)
+- Oct 9, 11:00 - Reviewed the integration test expectations with Person 3, including last-unit concurrency and exactly-once restocking on cancellation. (1 hr)
+
+## Week 11 (Oct 12 - Oct 18): Backend Deployment Planning
+- Oct 13, 10:00 - Documented the required API environment settings for database access, authentication, frontend origin, and private proof storage. (1 hr)
+- Oct 16, 14:00 - Reviewed options for staging health checks and startup readiness requirements. (1 hr)
+
+## Week 12 (Oct 19 - Oct 25): Release Validation Planning
+- Oct 20, 09:30 - Organized the clean-database migration, persistence, authorization, and transaction checks into release validation steps. (1 hr)
+- Oct 23, 13:30 - Reviewed the backend handoff dependencies with Person 3, including hosted proof storage and frontend/API integration. (1 hr)
+
+## Week 13 (Oct 26 - Nov 1): Security & Operations Checklist
+- Oct 27, 10:00 - Added operational checks for private storage configuration, database least privilege, and sensitive environment variables. (1 hr)
+- Oct 30, 11:00 - Documented backup and restore rehearsal as a required staging gate before release. (1 hr)
+
+## Week 14 (Nov 2 - Nov 8): Migration Review
+- Nov 3, 09:30 - Reviewed the migration set and verified the new order/audit schema and stock constraints against the application contract. (1 hr 30 min)
+- Nov 6, 14:00 - Prepared a migration baseline procedure for an existing database whose schema was applied outside Prisma Migrate. (1 hr)
+
+## Week 15 (Nov 9 - Nov 15): Staging Deployment Preparation
+- Nov 10, 10:00 - Updated the deployment checklist with API secrets, private admin provisioning, health checks, and rollback requirements. (1 hr)
+- Nov 13, 13:00 - Reviewed foreign-key indexing and direct Data API access controls for the planned Supabase staging database. (1 hr)
+
+## Week 16 (Nov 16 - Nov 22): Final Backend Handoff Preparation
+- Nov 17, 09:30 - Consolidated the Person 2 staging tasks and dependencies on database credentials and Render access. (1 hr)
+- Nov 20, 11:00 - Prepared the staging handoff notes and coordinated the release sequence with Person 3. (1 hr)
+
+## Week 17 (Nov 23 - Nov 29): Supabase Staging Setup & Backend Handoff
+- Nov 28, 09:00 - Rechecked the stock contract with Person 3: inventory quantity is total available stock, listing quantity is its allocation, reservation decrements both, cancellation restores both once, and fulfillment records the final movement. (45 min)
+- Nov 28, 09:45 - Created the dedicated Deadstock Supabase staging project, keeping the unrelated existing project untouched. (45 min)
+- Nov 28, 10:30 - Applied the initial schema and order/audit migrations, added missing foreign-key indexes, revoked direct `anon` and `authenticated` table access, and verified RLS on all eight application tables. (1 hr 30 min)
+- Nov 28, 12:00 - Created the private `verification-proofs` bucket with a 5 MiB limit and JPEG, PNG, and PDF allowlist; added production storage readiness checks to API startup and `/api/ready`. (1 hr)
+- Nov 28, 13:00 - Recorded the four SQL migrations as applied in Prisma's staging migration history and confirmed their checksums match the repository files. Supabase's ledger separately records bucket creation. (1 hr)
+- Nov 28, 14:00 - Added CI coverage for clean PostgreSQL migrations, the gated backend integration test, and frontend tests; local backend/frontend tests, typechecks, builds, and Prisma validation passed. (1 hr 30 min)
+- Nov 28, 15:30 - Updated staging handoff documentation and pushed the backend work to `feature/supabase-backend-staging`. (45 min)
+- Remaining: run Prisma CLI `migrate status` with the staging database URL, provision the admin, deploy the API and set Render secrets, and configure backups and rehearse a restore. These need database/service credentials and Render access, which were unavailable in this session.

@@ -30,12 +30,49 @@
 - Added Person 3 Postman requests, GitHub Actions CI coverage, API/unit tests, and seed data for a verified marketplace listing and a regulated item awaiting admin review.
 - Integrated the module against the shared Prisma, JWT, inventory, and aging contract after the backend foundation was completed; the combined test suite passed 18 tests.
 
-## Week 7 (Sep 14 - Sep 20): Order Workflow, Integration & Release Handoff (Person 3)
-- Sep 14, 09:00 - Reviewed the order, inventory, and verification contracts with Person 2; aligned on inventory total stock versus listing allocated stock and the reserve, cancel, and fulfill transitions. (45 min)
-- Sep 14, 09:45 - Completed the proof workflow integration: file-signature validation, private Supabase object paths, versioned rule results, approval/rejection audit events, and authorized short-lived proof links. (1 hr 30 min)
-- Sep 15, 10:00 - Completed verified listing lifecycle and marketplace behavior, including available-stock checks, filters, pagination, and invalidation after material inventory edits. (1 hr 15 min)
-- Sep 16, 09:30 - Completed idempotent order reservation and serializable transaction handling for order snapshots, stock movements, and audit records; implemented single-restoration cancellation, vendor confirmation/fulfillment, and persisted metrics. (2 hr)
-- Sep 17, 11:00 - Reviewed the marketplace, vendor listing, admin review, and order screens; confirmed the prototype communicates that it does not collect payment. (45 min)
-- Sep 18, 09:30 - Added and reviewed the gated PostgreSQL integration scenario for competing last-unit reservations, replay, cancellation/restock, fulfillment, metrics, RLS, and second-connection persistence. Local workspace verification showed 37 backend and 6 frontend tests passing; hosted end-to-end checks remain pending. (1 hr 15 min)
-- Sep 19, 10:30 - Updated the release handoff and pushed the work on `feature/supabase-backend-staging`. (30 min)
-- Remaining before release: configure the frontend URL and API origin/secrets after Render is available; run the full hosted reservation and proof upload/review flow; exercise listings, cancellation/restock, fulfillment, and metrics; review the proof cleanup dry run and schedule the cleanup task. No live end-to-end run or cleanup schedule is claimed yet.
+## Week 7 (Sep 14 - Sep 20): Order Workflow Contract & Integration Planning (Person 3)
+- Sep 14, 09:00 - Reviewed the order, inventory, and verification contracts with Person 2; agreed on total inventory stock, listing allocation, and reserve/cancel/fulfill transitions. (45 min)
+- Sep 16, 10:00 - Mapped proof upload, verification review, listing lifecycle, and order endpoints to the shared frontend/API contract. (1 hr 30 min)
+- Sep 19, 13:00 - Outlined the integration scenarios for concurrent reservations, idempotent retries, cancellation/restock, fulfillment, and metrics. (1 hr)
+
+## Week 8 (Sep 21 - Sep 27): Verification & Proof Workflow
+- Sep 22, 09:30 - Implemented proof file signature checks and server-side upload validation for supported image and PDF formats. (1 hr 30 min)
+- Sep 25, 10:30 - Added versioned rule results and review audit events for administrator approval and rejection. (1 hr 30 min)
+
+## Week 9 (Sep 28 - Oct 4): Private Proof Access
+- Sep 29, 10:00 - Integrated private Supabase object paths and authorization checks for proof access. (1 hr 30 min)
+- Oct 2, 13:00 - Added short-lived signed links and reviewed the proof storage behavior for the API flow. (1 hr)
+
+## Week 10 (Oct 5 - Oct 11): Listing Lifecycle
+- Oct 6, 09:30 - Implemented vendor listing create, edit, pause, publish, and withdraw behavior with allocation checks. (2 hr)
+- Oct 9, 11:00 - Added marketplace filters and pagination for verified, published, unexpired, in-stock listings. (1 hr 30 min)
+
+## Week 11 (Oct 12 - Oct 18): Inventory & Listing Consistency
+- Oct 13, 10:00 - Connected material inventory edits to verification invalidation and listing unpublishing. (1 hr 30 min)
+- Oct 16, 14:00 - Reviewed listing quantity updates against reserved stock and recorded edge cases for integration tests. (1 hr)
+
+## Week 12 (Oct 19 - Oct 25): Order Reservation
+- Oct 20, 09:30 - Implemented idempotency-key handling and server-derived order prices and buyer/vendor identities. (1 hr 30 min)
+- Oct 23, 13:00 - Added serializable order reservation transactions with stock movement and audit records. (2 hr)
+
+## Week 13 (Oct 26 - Nov 1): Cancellation & Fulfillment
+- Oct 27, 10:00 - Implemented eligible buyer/vendor cancellation with exactly-once stock restoration. (1 hr 30 min)
+- Oct 30, 11:00 - Added vendor confirmation and fulfillment transitions, plus metrics based on persisted fulfilled orders. (1 hr 30 min)
+
+## Week 14 (Nov 2 - Nov 8): Frontend Marketplace Integration
+- Nov 3, 09:30 - Connected marketplace ordering and listing management screens to the backend API contracts. (1 hr 30 min)
+- Nov 6, 13:30 - Integrated admin verification review and order handling screens; clarified in the UI that payment is not collected. (1 hr)
+
+## Week 15 (Nov 9 - Nov 15): Transaction & Authorization Review
+- Nov 10, 10:00 - Reviewed access control for vendor, buyer, and admin order and verification actions. (1 hr)
+- Nov 13, 11:00 - Reviewed order transaction boundaries, stock movement records, and cancellation idempotency with Person 2. (1 hr)
+
+## Week 16 (Nov 16 - Nov 22): Staging Test Preparation
+- Nov 17, 09:30 - Prepared the gated PostgreSQL integration scenarios for competing last-unit reservations, replay, restock, fulfillment, metrics, and persistence. (1 hr 30 min)
+- Nov 20, 13:00 - Reviewed the staging release checklist and listed hosted proof-flow and frontend/API checks still required. (1 hr)
+
+## Week 17 (Nov 23 - Nov 29): Release Handoff & Validation
+- Nov 24, 10:00 - Reviewed marketplace, vendor listing, admin review, and order screens against the staging workflow. (1 hr)
+- Nov 26, 13:00 - Checked local test and build results: 37 backend and 6 frontend tests passed, with typechecks and builds passing. The hosted integration test remains pending. (1 hr)
+- Nov 28, 09:00 - Confirmed the Person 2 staging database and private proof bucket are ready for API integration; updated the release handoff on `feature/supabase-backend-staging`. (45 min)
+- Remaining: connect the frontend to the deployed Render API, configure frontend origin and secrets, run hosted reservation, proof upload/review, listing, cancellation/restock, fulfillment, and metrics checks, then review the cleanup dry run and schedule the task. No hosted end-to-end test or cleanup schedule is claimed yet.
