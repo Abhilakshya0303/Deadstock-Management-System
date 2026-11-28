@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from './components/layout/AppLayout'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
 import { AdminReviewPage, BuyerMarketplacePage, OrdersPage, VendorListingsPage } from './features/person3/Person3PrototypePages'
+import { BuyerListingDetailPage } from './features/person3/BuyerListingDetailPage'
 import { InventoryPage } from './pages/InventoryPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -31,6 +32,7 @@ function App() {
 
       <Route element={<AppLayout />}>
         <Route path="/marketplace" element={<BuyerMarketplacePage />} />
+        <Route path="/marketplace/:listingId" element={<BuyerListingDetailPage />} />
 
         <Route element={<ProtectedRoute roles={['VENDOR', 'BUYER', 'ADMIN']} />}>
           <Route path="/orders" element={<OrdersPage />} />

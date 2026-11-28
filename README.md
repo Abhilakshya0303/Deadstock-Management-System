@@ -23,6 +23,7 @@ The prototype prioritizes an explainable workflow over advanced automation. Veri
 - Server-side verified-before-published guard for listings
 - Buyer-facing marketplace browse, search, filter, sort, and pagination
 - Idempotent order reservations, cancellation/restock, vendor confirmation and fulfillment
+- Reservation-only prototype: payments are not collected or processed
 - Vendor listing management and fulfilled-order metrics
 - React screens for login, registration, vendor dashboard, inventory, listing management, administrator review, marketplace ordering, and order handling
 - Prisma data model, PostgreSQL/Supabase-ready configuration, Supabase Storage integration points, tests, Postman collection, and GitHub Actions CI
@@ -162,6 +163,8 @@ npm run build
 - [Backend foundation notes](docs/person2-foundation.md)
 - [Integration contract](docs/person3-integration-contract.md)
 - [Person 3 release checklist](docs/person3-release-checklist.md)
+- [Staging deployment runbook](docs/deployment-runbook.md)
+- [Supabase staging setup](docs/supabase-backend-staging.md)
 - [Project diagrams](docs/Diagrams)
 - [GitHub Pages project site](https://mikean0524.github.io/Deadstock-Management-Stock/)
 

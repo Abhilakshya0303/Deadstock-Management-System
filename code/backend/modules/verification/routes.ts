@@ -17,6 +17,35 @@ class VerificationConflict extends Error {
 
 export const verificationRouter = Router();
 
+verificationRouter.get("/admin/metrics", requireAuth, requireRole("ADMIN"), async (_req, res, next) => {
+  try {
+    const [pendingReviews, rejectedVerifications, publishedListings, pendingOrders, confirmedOrders, cancelledOrders, fulfilledOrders, reviewed] = await Promise.all([
+      prisma.verificationRecord.count({ where: { verification_status: "MANUAL_REVIEW" } }),
+      prisma.verificationRecord.count({ where: { verification_status: "REJECT" } }),
+      prisma.listing.count({ where: { listing_status: "PUBLISHED", quantity: { gt: 0 } } }),
+      prisma.order.count({ where: { status: "PENDING" } }),
+      prisma.order.count({ where: { status: "CONFIRMED" } }),
+      prisma.order.count({ where: { status: "CANCELLED" } }),
+      prisma.order.count({ where: { status: "FULFILLED" } }),
+      prisma.verificationRecord.findMany({ where: { reviewed_at: { not: null } }, select: { submitted_at: true, reviewed_at: true } })
+    ]);
+    const durations = reviewed
+      .filter((record: { submitted_at: Date; reviewed_at: Date | null }) => record.reviewed_at)
+      .map((record: { submitted_at: Date; reviewed_at: Date }) => record.reviewed_at.getTime() - record.submitted_at.getTime())
+      .filter((duration: number) => duration >= 0);
+    const averageReviewHours = durations.length
+      ? Number((durations.reduce((sum: number, duration: number) => sum + duration, 0) / durations.length / 3_600_000).toFixed(1))
+      : null;
+    res.json({ success: true, data: {
+      pendingReviews,
+      averageReviewHours,
+      publishedListings,
+      orders: { pending: pendingOrders, confirmed: confirmedOrders, cancelled: cancelledOrders, fulfilled: fulfilledOrders },
+      exceptions: { rejectedVerifications, cancelledOrders }
+    } });
+  } catch (error) { next(error); }
+});
+
 verificationRouter.post("/:inventoryId/submit", requireAuth, requireRole("VENDOR"), async (req, res, next) => {
   try {
     const inventoryId = req.params.inventoryId;

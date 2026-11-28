@@ -3,7 +3,7 @@ import { InventoryTable } from '../features/inventory/InventoryTable'
 import { useCreateInventoryItem, useDeleteInventoryItem, useInventory } from '../features/inventory/hooks'
 import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { apiRequest } from '../lib/api'
+import { apiRequest, apiUrl } from '../lib/api'
 
 export function InventoryPage() {
   const inventory = useInventory()
@@ -20,7 +20,7 @@ export function InventoryPage() {
       setUploading(true)
       const form = new FormData()
       form.append('proof', proofFile)
-      const uploadResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000'}/api/verification/${submittingId}/proof`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
+      const uploadResponse = await fetch(apiUrl(`/api/verification/${submittingId}/proof`), { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
       const uploadJson = await uploadResponse.json()
       if (!uploadResponse.ok) throw new Error(uploadJson.error?.message ?? 'Proof upload failed')
       const result = await apiRequest<{ verificationStatus: string }>(`/api/verification/${submittingId}/submit`, { method: 'POST', token: token!, body: JSON.stringify({ proofKey: uploadJson.data.proofKey, notes: 'Proof submitted by vendor.' }) })

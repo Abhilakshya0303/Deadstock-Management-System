@@ -38,3 +38,5 @@ Then run `npm run db:generate`, `npm run db:migrate`, backend tests/typecheck/bu
 ## Boundaries still to verify
 
 The Express API is not deployed by this Supabase project. Its runtime database role, private Storage upload/signed URL flow, real staging integration tests, CORS/HTTPS, and admin provisioning require backend credentials and a hosting target. Production startup now checks both the database and private proof bucket before listening; `/api/ready` checks them while running.
+
+The repository now includes a Render API Blueprint, Vercel SPA routing, and a gated staging release workflow. Follow [deployment-runbook.md](deployment-runbook.md) after the migration baseline is complete and hosting secrets are configured. These files prepare deployment but do not create services or supply credentials.

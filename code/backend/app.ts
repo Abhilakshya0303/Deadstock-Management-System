@@ -18,6 +18,16 @@ app.use(helmet());
 app.use((req, res, next) => {
   req.requestId = crypto.randomUUID();
   res.setHeader("X-Request-ID", req.requestId);
+  const startedAt = Date.now();
+  res.on("finish", () => console.info(JSON.stringify({
+    level: "info",
+    event: "http_request",
+    requestId: req.requestId,
+    method: req.method,
+    path: req.path,
+    statusCode: res.statusCode,
+    durationMs: Date.now() - startedAt
+  })));
   next();
 });
 // The Vite UI runs on a different local port during development.
@@ -50,9 +60,9 @@ app.use("/api/verification", verificationRouter);
 app.use("/api/listings", listingRouter);
 app.use("/api/orders", orderRouter);
 app.use((_req, res) => res.status(404).json({ success: false, error: { message: "Route not found" } }));
-app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((error: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (error instanceof ZodError) return res.status(400).json({ success: false, error: { message: "Validation failed", details: error.flatten() } });
   if (error instanceof MulterError) return res.status(error.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ success: false, error: { message: error.code === "LIMIT_FILE_SIZE" ? "Proof file exceeds the 5 MB limit" : "Invalid proof upload" } });
-  console.error(error);
+  console.error(JSON.stringify({ level: "error", event: "unhandled_request_error", requestId: req.requestId, errorName: error instanceof Error ? error.name : "UnknownError" }));
   res.status(500).json({ success: false, error: { message: "Internal server error" } });
 });

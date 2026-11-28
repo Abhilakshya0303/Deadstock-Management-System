@@ -41,11 +41,12 @@ jobs:
         run: npm run db:migrate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deadstock?schema=public
-      - name: Verify orders, stock, persistence, and RLS on PostgreSQL
+      - name: Verify proof review, listings, orders, stock, persistence, and RLS on PostgreSQL
         run: npm test -- staging.integration.test.ts
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deadstock?schema=public
           STAGING_INTEGRATION: "1"
+          NODE_ENV: test
 
   frontend:
     runs-on: ubuntu-latest

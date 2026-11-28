@@ -9,7 +9,7 @@ const { mockPrisma } = vi.hoisted(() => ({
     inventoryItem: { update: vi.fn(), updateMany: vi.fn() },
     verificationRecord: { findFirst: vi.fn() },
     order: { create: vi.fn(), findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
-    orderItem: { create: vi.fn() },
+    orderItem: { create: vi.fn(), count: vi.fn().mockResolvedValue(0) },
     stockMovement: { create: vi.fn() },
     auditLog: { create: vi.fn() },
     $transaction: vi.fn(async (work: (tx: any) => Promise<unknown>) => work(mockPrisma))
@@ -99,14 +99,15 @@ describe("Person 3 durable order API", () => {
     expect(mockPrisma.listing.update).toHaveBeenCalledTimes(1);
   });
 
-  it("requires vendor confirmation before fulfillment and records only the fulfilled transition", async () => {
+  it("requires vendor confirmation, closes a fully fulfilled listing, and records one fulfilled transition", async () => {
     const pending = { id: orderId, vendor_id: vendorId, status: "PENDING", items: [{ listing_id: listingId, quantity: 2 }] };
     const confirmed = { ...pending, status: "CONFIRMED" };
     const fulfilled = { ...pending, status: "FULFILLED" };
     mockPrisma.order.findFirst.mockResolvedValueOnce(pending).mockResolvedValueOnce(confirmed);
     mockPrisma.order.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.order.findUnique.mockResolvedValueOnce(confirmed).mockResolvedValueOnce(fulfilled);
-    mockPrisma.listing.findUnique.mockResolvedValue({ inventory_id: inventoryId });
+    mockPrisma.listing.findUnique.mockResolvedValue({ id: listingId, inventory_id: inventoryId, quantity: 0, listing_status: "PUBLISHED" });
+    mockPrisma.listing.updateMany.mockResolvedValue({ count: 1 });
 
     const confirm = await request(app).patch(`/api/orders/${orderId}/confirm`).set("Authorization", `Bearer ${vendorToken}`);
     expect(confirm.status).toBe(200);
@@ -115,6 +116,7 @@ describe("Person 3 durable order API", () => {
     expect(fulfill.status).toBe(200);
     expect(fulfill.body.data.status).toBe("FULFILLED");
     expect(mockPrisma.stockMovement.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ movement_type: "FULFILLED", quantity_delta: 0 }) }));
+    expect(mockPrisma.listing.updateMany).toHaveBeenCalledWith({ where: { id: listingId, listing_status: "PUBLISHED", quantity: 0 }, data: { listing_status: "SOLD" } });
   });
 
   it("reports vendor metrics from fulfilled orders only", async () => {

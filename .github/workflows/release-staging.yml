@@ -1,0 +1,76 @@
+name: Release staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type RELEASE_STAGING to migrate and deploy staging
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults:
+      run:
+        working-directory: code/backend
+    steps:
+      - name: Require an intentional release from main
+        env:
+          RELEASE_CONFIRMATION: ${{ inputs.confirmation }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$RELEASE_CONFIRMATION" = "RELEASE_STAGING"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: code/backend/package-lock.json
+
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Apply pending Prisma migrations
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+
+      - name: Verify order, stock, RLS, and persistence on staging
+        run: npm test -- staging.integration.test.ts
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          STAGING_INTEGRATION: "1"
+          NODE_ENV: test
+
+      - name: Trigger the Render API deployment
+        working-directory: .
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK_URL"
+          curl --fail --silent --show-error --output /dev/null --request POST "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Wait for the API readiness check
+        working-directory: .
+        env:
+          API_BASE_URL: ${{ vars.STAGING_API_BASE_URL }}
+        run: |
+          test -n "$API_BASE_URL"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null "$API_BASE_URL/api/ready"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Staging API did not become ready within 10 minutes."
+          exit 1

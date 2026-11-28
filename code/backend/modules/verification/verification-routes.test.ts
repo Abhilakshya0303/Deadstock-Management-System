@@ -6,8 +6,9 @@ import { app } from "../../app.js";
 const { mockPrisma } = vi.hoisted(() => ({
   mockPrisma: {
     inventoryItem: { findFirst: vi.fn(), update: vi.fn() },
-    verificationRecord: { create: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn() },
+    verificationRecord: { create: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findMany: vi.fn(), count: vi.fn() },
     listing: { create: vi.fn(), findMany: vi.fn(), count: vi.fn() },
+    order: { count: vi.fn() },
     auditLog: { create: vi.fn() },
     $transaction: vi.fn(async (work: (tx: any) => Promise<unknown>) => work(mockPrisma))
   }
@@ -29,6 +30,25 @@ const demoProofKey = `demo:image/png:${Buffer.from([137, 80, 78, 71, 13, 10, 26,
 
 describe("Person 3 verification and marketplace API", () => {
   beforeEach(() => { vi.clearAllMocks(); mockPrisma.verificationRecord.findMany.mockResolvedValue([]); });
+
+  it("returns persisted admin workflow metrics only to administrators", async () => {
+    mockPrisma.verificationRecord.count.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
+    mockPrisma.listing.count.mockResolvedValue(4);
+    mockPrisma.order.count.mockResolvedValueOnce(3).mockResolvedValueOnce(2).mockResolvedValueOnce(1).mockResolvedValueOnce(5);
+    mockPrisma.verificationRecord.findMany.mockResolvedValue([{ submitted_at: new Date("2026-01-01T00:00:00Z"), reviewed_at: new Date("2026-01-01T03:00:00Z") }]);
+
+    const denied = await request(app).get("/api/verification/admin/metrics").set("Authorization", `Bearer ${vendorToken}`);
+    expect(denied.status).toBe(403);
+    const response = await request(app).get("/api/verification/admin/metrics").set("Authorization", `Bearer ${adminToken}`);
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual({
+      pendingReviews: 2,
+      averageReviewHours: 3,
+      publishedListings: 4,
+      orders: { pending: 3, confirmed: 2, cancelled: 1, fulfilled: 5 },
+      exceptions: { rejectedVerifications: 1, cancelledOrders: 1 }
+    });
+  });
 
   it("automatically verifies a complete, non-regulated deadstock submission", async () => {
     mockPrisma.inventoryItem.findFirst.mockResolvedValue(inventory);

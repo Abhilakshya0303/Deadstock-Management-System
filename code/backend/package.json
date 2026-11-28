@@ -11,7 +11,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:provision-admin": "tsx prisma/provision-admin.ts"
+    "db:provision-admin": "tsx prisma/provision-admin.ts",
+    "storage:cleanup-orphans": "tsx scripts/cleanup-orphan-proofs.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",

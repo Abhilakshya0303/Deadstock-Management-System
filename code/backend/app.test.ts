@@ -171,4 +171,11 @@ describe("Aryan API foundation", () => {
     expect(forged.status).toBe(400);
     expect(mockPrisma.inventoryItem.create).not.toHaveBeenCalled();
   });
+
+  it("returns a request ID on health responses", async () => {
+    const response = await request(app).get("/api/health");
+    expect(response.status).toBe(200);
+    expect(response.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(response.body).toEqual({ success: true, data: { status: "ok" } });
+  });
 });
