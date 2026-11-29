@@ -26,7 +26,7 @@ jobs:
           mkdir -p _site/assets
           cp -R site/. _site/
           cp docs/Diagrams/Activity_Diagram.jpeg _site/assets/activity-diagram.jpeg
-          cp docs/Diagrams/er_diagram.jpeg _site/assets/er-diagram.jpeg
+          cp docs/Diagrams/er_diagram.png _site/assets/er-diagram.png
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
