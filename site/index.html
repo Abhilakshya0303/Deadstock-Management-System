@@ -1,38 +1,196 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="Deadstock Management System documentation"><title>Deadstock Management System</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css"></head>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Deadstock Management System: a reservation-only retail inventory verification and recovery marketplace prototype.">
+  <meta name="theme-color" content="#18283f">
+  <title>Deadstock Management System | Project</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
 <body>
-<header class="topbar"><button id="menu-button" class="menu-button" aria-label="Toggle navigation">☰</button><a class="logo" href="#home">DS</a><div class="top-title"><strong>Deadstock Management System</strong><small id="page-title">Home</small></div><label class="search">⌕ <input id="search-input" type="search" placeholder="Search documentation"></label><a class="repo-link" href="https://github.com/Mikean0524/Deadstock-Management-Stock" target="_blank" rel="noreferrer">⌘ <span>Repository</span></a></header>
-<div class="layout">
-<aside class="sidebar" id="sidebar"><div class="project-name">Deadstock Management System</div><nav aria-label="Project navigation"><a class="active" href="#home" data-page="Home">Home</a><a href="#team" data-page="Team profile">Team profile</a><a href="#overview" data-page="Executive overview">Executive overview</a><a href="#capabilities" data-page="Platform capabilities">Platform capabilities</a><a href="#architecture" data-page="System architecture">System architecture</a><a href="#demo" data-page="Prototype demonstration">Prototype demonstration</a><a href="#deliverables" data-page="Engineering deliverables">Engineering deliverables</a><a href="#roadmap" data-page="Project roadmap">Project roadmap</a></nav><div class="nav-section">Journals</div><nav aria-label="Team journals"><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/journals/abhilakshya-puri/journal.md" target="_blank" rel="noreferrer">Abhilakshya Puri ↗</a><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/journals/aryan-gupta/journal.md" target="_blank" rel="noreferrer">Aryan Gupta ↗</a><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/journals/farhan-kansal/journal.md" target="_blank" rel="noreferrer">Farhan Kansal ↗</a></nav></aside>
-<main class="content" id="home"><article>
-<div class="intro-mark">DEADSTOCK<br>MANAGEMENT</div><p class="course">SOFTWARE ENGINEERING · PROTOTYPE PROJECT</p><h1>♻️ Deadstock Management System</h1><p class="subtitle">Verified retail deadstock recovery and marketplace prototype</p><div class="badges"><span class="badge green">Prototype · Active</span><span class="badge dark">Frontend · React + TypeScript</span><span class="badge node">Backend · Node.js + Express</span><span class="badge blue">Data · Prisma + PostgreSQL</span><span class="badge purple">Storage · Supabase ready</span></div><hr>
-<section id="team"><h2>👥 Academic &amp; team profile</h2><table><thead><tr><th>Contribution area</th><th>Team member</th><th>Primary prototype responsibility</th></tr></thead><tbody><tr><td><strong>Frontend &amp; vendor experience</strong></td><td>Abhilakshya Puri</td><td>React application shell, authentication screens, dashboard, and inventory UI.</td></tr><tr><td><strong>Backend &amp; data foundation</strong></td><td>Aryan Gupta</td><td>Express API, Prisma schema, JWT authentication, inventory CRUD, and ageing lifecycle.</td></tr><tr><td><strong>Verification &amp; marketplace</strong></td><td>Farhan Kansal</td><td>Verification rules, proof submission, manual review, listing publication, marketplace, tests, and CI.</td></tr></tbody></table></section>
-<section id="overview"><h2>📌 Executive overview</h2><p>Retail businesses often retain inventory that is still usable but no longer moving through normal sales channels. This prototype provides a controlled workflow for identifying ageing inventory, verifying its eligibility, and publishing trusted surplus listings.</p><p>The central loop is deliberately focused: <strong>vendor inventory → ageing/deadstock flag → proof submission → deterministic verification → administrator review where required → verified listing → buyer marketplace.</strong></p><blockquote>Only inventory with a <code>VERIFIED</code> verification record can be published to the marketplace.</blockquote></section>
-<section id="capabilities"><h2>✨ Key platform capabilities</h2><div class="cards"><div><h3>Inventory lifecycle</h3><p>Inventory is tracked as <code>ACTIVE</code>, <code>AGING</code>, <code>DEADSTOCK_FLAGGED</code>, or <code>SUBMITTED_FOR_VERIFICATION</code>.</p></div><div><h3>Explainable verification</h3><p>Required details, proof, quantity, condition, eligibility, and regulated categories produce <code>PASS</code>, <code>REJECT</code>, or <code>MANUAL_REVIEW</code>.</p></div><div><h3>Admin accountability</h3><p>Regulated or ambiguous inventory reaches an administrator queue for a final approve or reject decision.</p></div><div><h3>Protected publishing</h3><p>Server-side checks ensure that only <code>VERIFIED</code> inventory becomes a <code>PUBLISHED</code> listing.</p></div></div></section>
-<section id="architecture"><h2>🏗️ System architecture &amp; data flow</h2><pre><code>Browser (React + TypeScript)
-          ↓ REST API
-Express + TypeScript backend
- ├── Authentication &amp; roles
- ├── Inventory + ageing logic
- ├── Verification rule engine
- ├── Administrator review
- └── Verified listings + marketplace
-          ↓
-Prisma → PostgreSQL / Supabase
-          ↑
-Supabase Storage (proof files)</code></pre><h3>Prototype technology stack</h3><table><thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead><tbody><tr><td>Frontend</td><td>React, TypeScript, Vite, Tailwind CSS</td><td>Role-aware vendor, admin, and buyer screens.</td></tr><tr><td>Backend</td><td>Node.js, Express, TypeScript, Zod</td><td>REST APIs and request validation.</td></tr><tr><td>Security</td><td>JWT and bcrypt</td><td>Authenticated role and ownership checks.</td></tr><tr><td>Persistence</td><td>Prisma and PostgreSQL</td><td>Shared data model and database access.</td></tr><tr><td>Testing</td><td>Vitest, Supertest, Postman</td><td>Unit, API, and manual request testing.</td></tr></tbody></table></section>
-<section id="demo"><h2>🚀 Interactive prototype demonstration</h2><h3>1. Run the full-stack prototype</h3><pre><code># Terminal 1 — backend
-cd code/backend
-npm install
-npm run dev
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="topbar">
+    <button id="menu-button" class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><span></span><span></span><span></span></button>
+    <a class="brand" href="#home" aria-label="Deadstock project home"><span class="brand-mark">D</span><span class="brand-name">Deadstock<span class="brand-light"> / Project</span></span></a>
+    <label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><span class="visually-hidden">Search this page</span><input id="search-input" type="search" placeholder="Search this page" autocomplete="off"><kbd>Ctrl K</kbd></label>
+    <a class="header-link" href="https://github.com/Mikean0524/Deadstock-Management-Stock" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+  </header>
 
-# Terminal 2 — frontend
-cd code/frontend
+  <div class="page-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-project"><span class="sidebar-kicker">UCS503P · 2026–27</span><strong>Deadstock Management</strong></div>
+      <nav aria-label="Project navigation">
+        <span class="nav-heading">PROJECT</span>
+        <a class="nav-link active" href="#home" data-page="Overview">Overview</a>
+        <a class="nav-link" href="#problem" data-page="Problem & goal">Problem &amp; goal</a>
+        <a class="nav-link" href="#features" data-page="What the prototype does">What the prototype does</a>
+        <span class="nav-heading">ENGINEERING</span>
+        <a class="nav-link" href="#architecture" data-page="Architecture">Architecture</a>
+        <a class="nav-link" href="#workflow" data-page="Core workflow">Core workflow</a>
+        <a class="nav-link" href="#technology" data-page="Technology">Technology</a>
+        <a class="nav-link" href="#run" data-page="Run locally">Run locally</a>
+        <span class="nav-heading">PROJECT MATERIAL</span>
+        <a class="nav-link" href="#diagrams" data-page="Diagrams">Diagrams</a>
+        <a class="nav-link" href="#team" data-page="Team">Team</a>
+        <a class="nav-link" href="#scope" data-page="Scope & status">Scope &amp; status</a>
+      </nav>
+      <div class="sidebar-bottom"><span class="status-dot"></span> Prototype documentation</div>
+    </aside>
+    <button class="sidebar-scrim" id="sidebar-scrim" aria-label="Close navigation"></button>
+
+    <main class="content" id="main-content">
+      <article>
+        <section class="hero" id="home">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> SOFTWARE ENGINEERING · UCS503P</div>
+            <h1>Give usable surplus stock<br><span>a clearer route to market.</span></h1>
+            <p class="hero-lead">A deadstock management prototype for tracking ageing inventory, checking proof, and reserving verified surplus through a role-based marketplace.</p>
+            <div class="hero-actions"><a class="button button-primary" href="#run">Run the prototype <span aria-hidden="true">↓</span></a><a class="button button-secondary" href="https://github.com/Mikean0524/Deadstock-Management-Stock" target="_blank" rel="noreferrer">Explore the repository <span aria-hidden="true">↗</span></a></div>
+            <div class="hero-tags"><span>Reservation only</span><span>Verification first</span><span>Payments excluded</span></div>
+          </div>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="visual-label">SURPLUS RECOVERY FLOW</div>
+            <div class="flow-card flow-inventory"><span class="flow-index">01</span><span><b>Inventory</b><small>ageing stock identified</small></span><i>↗</i></div>
+            <div class="flow-connector"></div>
+            <div class="flow-card flow-verified"><span class="flow-index">02</span><span><b>Verified</b><small>proof and review recorded</small></span><i>✓</i></div>
+            <div class="flow-connector"></div>
+            <div class="flow-card flow-market"><span class="flow-index">03</span><span><b>Marketplace</b><small>buyer reserves available units</small></span><i>→</i></div>
+            <div class="visual-foot">CONTROLLED · TRACEABLE · ROLE-BASED</div>
+          </div>
+        </section>
+
+        <div class="quick-facts" aria-label="Project summary">
+          <div><span class="fact-number">03</span><span class="fact-label">User roles<br>Vendor · Buyer · Admin</span></div>
+          <div><span class="fact-number">01</span><span class="fact-label">Core outcome<br>Reserved surplus stock</span></div>
+          <div><span class="fact-number">0</span><span class="fact-label">Payment processing<br>Out of scope</span></div>
+          <div><span class="fact-number">TS</span><span class="fact-label">Application stack<br>TypeScript end to end</span></div>
+        </div>
+
+        <section class="doc-section" id="problem">
+          <div class="section-label">01 · PROJECT OVERVIEW</div>
+          <h2>From ageing inventory to accountable recovery</h2>
+          <p class="section-intro">Usable goods can remain unsold as they age, approach expiry, or fall outside normal retail channels. The prototype brings inventory tracking, verification, review, and buyer reservations into one workflow.</p>
+          <div class="callout"><span class="callout-mark">i</span><p><strong>Project goal</strong><br>Make surplus stock easier to identify and safer to recover by requiring verification before a vendor can publish a listing.</p></div>
+          <div class="two-column">
+            <div class="text-panel"><h3>The problem</h3><p>Ageing inventory is often managed across separate records and informal processes. That makes eligibility, proof, ownership, and available quantity difficult to follow consistently.</p></div>
+            <div class="text-panel"><h3>The prototype response</h3><p>A shared application records stock lifecycle, verification outcomes, administrator decisions, published listings, and reservation-related stock movements.</p></div>
+          </div>
+        </section>
+
+        <section class="doc-section" id="features">
+          <div class="section-label">02 · CAPABILITIES</div>
+          <h2>What the prototype does</h2>
+          <p class="section-intro">The current build focuses on the path from vendor stock to a buyer reservation, with ownership and review checks handled by the API.</p>
+          <div class="feature-grid">
+            <div class="feature-card"><span class="feature-num">01</span><h3>Inventory lifecycle</h3><p>Vendors manage stock while the backend calculates ageing and deadstock states from purchase dates and configured thresholds.</p><span class="code-chip">ACTIVE → AGING → DEADSTOCK_FLAGGED</span></div>
+            <div class="feature-card"><span class="feature-num">02</span><h3>Proof-based verification</h3><p>Required fields, quantity, condition, eligibility rules, and submitted proof produce a recorded verification outcome.</p><span class="code-chip">PASS · REJECT · MANUAL_REVIEW</span></div>
+            <div class="feature-card"><span class="feature-num">03</span><h3>Administrator review</h3><p>Regulated or ambiguous submissions enter an admin queue. Decisions include a reason and are recorded for audit.</p><span class="code-chip">REVIEW → DECISION → AUDIT</span></div>
+            <div class="feature-card"><span class="feature-num">04</span><h3>Verified marketplace</h3><p>Server-side checks prevent unverified inventory from being published. Buyers can browse listings and view their details.</p><span class="code-chip">VERIFIED → PUBLISHED</span></div>
+            <div class="feature-card"><span class="feature-num">05</span><h3>Stock reservations</h3><p>Idempotent reservations reduce available stock. Cancellation restores it once; vendor fulfillment completes the reserved order.</p><span class="code-chip">RESERVE · CANCEL · FULFILL</span></div>
+            <div class="feature-card"><span class="feature-num">06</span><h3>Operational traceability</h3><p>Stock movements and audit events record key changes. Metrics count fulfilled orders; a reservation is not counted as a sale.</p><span class="code-chip">MOVEMENTS + AUDIT LOG</span></div>
+          </div>
+        </section>
+
+        <section class="doc-section" id="architecture">
+          <div class="section-label">03 · SYSTEM DESIGN</div>
+          <h2>Architecture</h2>
+          <p class="section-intro">The application uses a React single-page frontend and a modular Express API. Prisma connects the API to PostgreSQL; private Supabase Storage is used for verification proof files when configured.</p>
+          <div class="architecture-flow">
+            <div class="arch-node"><span class="arch-kind">PRESENTATION</span><strong>React frontend</strong><small>Role-aware pages · Vite · TypeScript</small></div><div class="arch-arrow">HTTPS / JSON <span>→</span></div>
+            <div class="arch-node"><span class="arch-kind">APPLICATION</span><strong>Express API</strong><small>JWT roles · validation · business rules</small></div><div class="arch-arrow">Prisma <span>→</span></div>
+            <div class="arch-node"><span class="arch-kind">PERSISTENCE</span><strong>PostgreSQL</strong><small>Users · inventory · orders · audit</small></div>
+          </div>
+          <div class="storage-note"><span class="storage-icon">▧</span><span><strong>Proof storage</strong><br>Private Supabase Storage bucket for verification files; the API controls upload and signed access.</span></div>
+          <figure class="diagram-preview"><img src="assets/deployment-diagram.png" alt="Black and white deployment diagram showing browser, Vercel frontend, Render API, Supabase database and storage, and GitHub Actions release flow" loading="lazy"><figcaption>Planned deployment topology. Hosting services and credentials still require project-owner setup.</figcaption></figure>
+        </section>
+
+        <section class="doc-section" id="workflow">
+          <div class="section-label">04 · BUSINESS FLOW</div>
+          <h2>One controlled workflow</h2>
+          <div class="workflow-list">
+            <div class="workflow-row"><span>01</span><div><strong>Vendor records stock</strong><p>The API derives lifecycle status and enforces vendor ownership.</p></div><b>INVENTORY</b></div>
+            <div class="workflow-row"><span>02</span><div><strong>Vendor submits proof</strong><p>Rules produce a result; cases needing judgment go to admin review.</p></div><b>VERIFICATION</b></div>
+            <div class="workflow-row"><span>03</span><div><strong>Admin records a decision</strong><p>Approval or rejection reason and review timestamps are persisted.</p></div><b>REVIEW</b></div>
+            <div class="workflow-row"><span>04</span><div><strong>Vendor publishes verified stock</strong><p>Only eligible verified inventory may become a public listing.</p></div><b>LISTING</b></div>
+            <div class="workflow-row"><span>05</span><div><strong>Buyer reserves quantity</strong><p>Order, items, and stock changes are handled with idempotency and transaction safeguards.</p></div><b>RESERVATION</b></div>
+            <div class="workflow-row"><span>06</span><div><strong>Vendor fulfills or reservation is cancelled</strong><p>Fulfillment completes the reservation; cancellation restores available stock.</p></div><b>FULFILLMENT</b></div>
+          </div>
+          <div class="scope-banner"><strong>Payments are not part of this prototype.</strong><span>The order flow reserves stock and supports cancellation and fulfillment; it does not collect money.</span></div>
+        </section>
+
+        <section class="doc-section" id="technology">
+          <div class="section-label">05 · IMPLEMENTATION</div>
+          <h2>Technology</h2>
+          <div class="stack-table-wrap"><table class="stack-table"><thead><tr><th>Layer</th><th>Technology</th><th>Role in the project</th></tr></thead><tbody>
+            <tr><td>Frontend</td><td>React · TypeScript · Vite · Tailwind CSS</td><td>Role-based application interface and client-side routing.</td></tr>
+            <tr><td>Backend</td><td>Node.js · Express · TypeScript · Zod</td><td>REST endpoints, request validation, authorization, and workflow rules.</td></tr>
+            <tr><td>Authentication</td><td>JWT · bcrypt</td><td>Authenticated sessions, role checks, and password hashing.</td></tr>
+            <tr><td>Database</td><td>PostgreSQL · Prisma</td><td>Relational application data, migrations, and transactions.</td></tr>
+            <tr><td>Proof files</td><td>Supabase Storage</td><td>Private storage integration for verification evidence.</td></tr>
+            <tr><td>Quality</td><td>Vitest · Supertest · React Testing Library</td><td>Backend and frontend unit and API test coverage.</td></tr>
+          </tbody></table></div>
+          <div class="stack-footnote">Local demo mode can run without external services using the in-memory backend store. Persistent staging uses PostgreSQL and private proof storage.</div>
+        </section>
+
+        <section class="doc-section" id="run">
+          <div class="section-label">06 · GET STARTED</div>
+          <h2>Run the prototype locally</h2>
+          <p class="section-intro">Use Node.js 20 or newer and npm. Start the API and frontend in separate terminals from the repository root.</p>
+          <div class="terminal"><div class="terminal-head"><span></span><span></span><span></span><small>TERMINAL 01 · API</small></div><pre><code>cd code/backend
 npm install
-npm run dev</code></pre><p>Open <code>http://localhost:5173</code>. Without a configured <code>DATABASE_URL</code>, the backend runs with its built-in in-memory demo store.</p><h3>2. Demonstration sequence</h3><ol><li>Open the marketplace to see a verified public listing.</li><li>Sign in as a vendor and add or select an old inventory item.</li><li>Submit the deadstock item with proof for verification.</li><li>Sign in as an administrator and review the prepared manual-review item.</li><li>Approve the item and return to the marketplace.</li></ol><div class="notice"><strong>Demo accounts:</strong> Vendor <code>vendor@example.com</code> / <code>Vendor123!</code>; Admin <code>admin@example.com</code> / <code>Admin123!</code>; Buyer <code>buyer@example.com</code> / <code>Buyer123!</code>.</div></section>
-<section id="deliverables"><h2>📐 Formal engineering deliverables</h2><table><thead><tr><th>Deliverable</th><th>Description</th><th>Access</th></tr></thead><tbody><tr><td><strong>Project proposal</strong></td><td>Problem definition, requirements, scope, and development plan.</td><td><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/project-proposal/MainDeadstockManagement.pdf" target="_blank" rel="noreferrer">View PDF ↗</a></td></tr><tr><td><strong>Entity-relationship diagram</strong></td><td>Data model for users, inventory, verification records, and listings.</td><td><a href="assets/er-diagram.jpeg" target="_blank">View ER diagram ↗</a></td></tr><tr><td><strong>Activity diagram</strong></td><td>Swimlane workflow across vendor, system, administrator, and buyer roles.</td><td><a href="assets/activity-diagram.jpeg" target="_blank">View activity diagram ↗</a></td></tr><tr><td><strong>Data-flow diagrams</strong></td><td>Context and process-level system data-flow modelling.</td><td><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/tree/main/docs/Diagrams" target="_blank" rel="noreferrer">View diagrams ↗</a></td></tr><tr><td><strong>Prototype demo guide</strong></td><td>Local setup, demo accounts, workflow, and prototype constraints.</td><td><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/project-report-prototype-stage/PROTOTYPE_DEMO.md" target="_blank" rel="noreferrer">View guide ↗</a></td></tr></tbody></table></section>
-<section id="roadmap"><h2>📅 Project roadmap &amp; prototype boundaries</h2><table><thead><tr><th>Stage</th><th>Scope</th><th>Status</th></tr></thead><tbody><tr><td><strong>Requirements &amp; modelling</strong></td><td>Proposal, diagrams, Gantt planning, shared contracts.</td><td><span class="status done">Completed</span></td></tr><tr><td><strong>Prototype implementation</strong></td><td>Auth, inventory, ageing, verification, admin review, marketplace, tests, and CI.</td><td><span class="status active">Active</span></td></tr><tr><td><strong>Next iteration</strong></td><td>Transactions, payments, analytics, notifications, advanced compliance, and deployment.</td><td><span class="status upcoming">Planned</span></td></tr></tbody></table></section>
-</article></main>
-<aside class="toc"><strong>On this page</strong><a href="#team">Team profile</a><a href="#overview">Executive overview</a><a href="#capabilities">Capabilities</a><a href="#architecture">Architecture</a><a href="#demo">Demo</a><a href="#deliverables">Deliverables</a><a href="#roadmap">Roadmap</a></aside></div>
-<footer>Deadstock Management System · Software Engineering Prototype · Academic Year 2026–27</footer><script src="app.js"></script></body></html>
+npm run dev</code></pre></div>
+          <div class="terminal"><div class="terminal-head"><span></span><span></span><span></span><small>TERMINAL 02 · FRONTEND</small></div><pre><code>cd code/frontend
+npm install
+npm run dev</code></pre></div>
+          <div class="callout subtle"><span class="callout-mark">i</span><p>The frontend runs at <code>http://localhost:5173</code> and expects the API at <code>http://localhost:4000</code>. In-memory demo data resets when the API restarts. For persistent database and proof-storage setup, see the deployment runbook.</p></div>
+          <div class="demo-flow"><strong>Suggested walkthrough</strong><ol><li>Open the marketplace and view available verified listings.</li><li>Sign in as a vendor, add ageing inventory, and submit proof.</li><li>Review the submission as an administrator.</li><li>Publish verified stock and reserve a quantity as a buyer.</li><li>Cancel or fulfill the reservation and inspect the resulting stock and order state.</li></ol><p>Use the demo login quick-fill controls in the application. No account passwords are published on this project page.</p></div>
+        </section>
+
+        <section class="doc-section" id="diagrams">
+          <div class="section-label">07 · PROJECT MATERIAL</div>
+          <h2>Diagrams &amp; reports</h2>
+          <p class="section-intro">The diagrams below describe the current data model and role interactions. The deployment diagram describes the planned hosting topology.</p>
+          <div class="diagram-grid">
+            <a class="diagram-card" href="assets/er-diagram.png" target="_blank" rel="noreferrer"><img src="assets/er-diagram.png" alt="Entity-relationship diagram for the Deadstock database" loading="lazy"><span><b>Entity-relationship diagram</b><small>Users, inventory, verification, listings, orders, and audit records ↗</small></span></a>
+            <a class="diagram-card" href="assets/activity-diagram.jpeg" target="_blank" rel="noreferrer"><img src="assets/activity-diagram.jpeg" alt="Activity diagram for the vendor, admin, and buyer workflow" loading="lazy"><span><b>Activity diagram</b><small>Role-based deadstock verification and reservation flow ↗</small></span></a>
+            <a class="diagram-card" href="assets/collaboration-diagram.png" target="_blank" rel="noreferrer"><img src="assets/collaboration-diagram.png" alt="Black and white collaboration diagram showing vendor, buyer, admin, frontend, API, database, and proof storage messages" loading="lazy"><span><b>Collaboration diagram</b><small>Messages exchanged across the reservation workflow ↗</small></span></a>
+            <a class="diagram-card" href="assets/deployment-diagram.png" target="_blank" rel="noreferrer"><img src="assets/deployment-diagram.png" alt="Planned deployment diagram" loading="lazy"><span><b>Deployment diagram</b><small>Frontend, API, database, storage, and release path ↗</small></span></a>
+            <a class="diagram-card" href="https://github.com/Mikean0524/Deadstock-Management-Stock/tree/main/docs/Diagrams" target="_blank" rel="noreferrer"><span class="diagram-placeholder">+</span><span><b>All diagrams</b><small>Class, sequence, data-flow, and use-case diagrams ↗</small></span></a>
+            <a class="diagram-card" href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/Prototype%20Report%20Final/Deadstock_Prototype_Report.pdf" target="_blank" rel="noreferrer"><span class="diagram-placeholder">PDF</span><span><b>Prototype report</b><small>Project report and implementation details ↗</small></span></a>
+          </div>
+          <div class="resource-links"><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/docs/deployment-runbook.md" target="_blank" rel="noreferrer">Deployment runbook ↗</a><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/docs/test-cases.md" target="_blank" rel="noreferrer">Test cases ↗</a><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/project-proposal/MainDeadstockManagement.pdf" target="_blank" rel="noreferrer">Project proposal ↗</a></div>
+        </section>
+
+        <section class="doc-section" id="team">
+          <div class="section-label">08 · CONTRIBUTORS</div>
+          <h2>Team</h2>
+          <p class="section-intro">Built as a collaborative software engineering prototype. Responsibilities below describe the main contribution areas.</p>
+          <div class="team-grid">
+            <div class="team-card"><div class="avatar">AP</div><div><strong>Abhilakshya Puri</strong><small>Frontend &amp; vendor experience</small><p>Application shell, authentication screens, dashboard, and inventory interface.</p></div><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/tree/main/journals/abhilakshya-puri" target="_blank" rel="noreferrer" aria-label="Abhilakshya Puri journal">↗</a></div>
+            <div class="team-card"><div class="avatar">AG</div><div><strong>Aryan Gupta</strong><small>Backend &amp; data foundation</small><p>Express API, Prisma schema, authentication, inventory, and database integration.</p></div><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/tree/main/journals/aryan-gupta" target="_blank" rel="noreferrer" aria-label="Aryan Gupta journal">↗</a></div>
+            <div class="team-card"><div class="avatar">FK</div><div><strong>Farhan Kansal</strong><small>Verification &amp; marketplace</small><p>Proof workflow, admin review, listing publication, reservations, tests, and release integration.</p></div><a href="https://github.com/Mikean0524/Deadstock-Management-Stock/tree/main/journals/farhan-kansal" target="_blank" rel="noreferrer" aria-label="Farhan Kansal journal">↗</a></div>
+          </div>
+          <div class="team-note">Thapar Institute of Engineering and Technology · Software Engineering · Academic Year 2026–27</div>
+        </section>
+
+        <section class="doc-section" id="scope">
+          <div class="section-label">09 · PROJECT BOUNDARIES</div>
+          <h2>Scope &amp; current status</h2>
+          <div class="status-panel"><div class="status-row"><span class="status-check">✓</span><span><strong>Prototype workflows implemented</strong><small>Inventory, verification, review, listings, and reservation lifecycle.</small></span><b>IN REPOSITORY</b></div><div class="status-row"><span class="status-check">✓</span><span><strong>Automated checks and deployment configuration</strong><small>CI, GitHub Pages documentation workflow, and staging release setup.</small></span><b>CONFIGURED</b></div><div class="status-row pending"><span class="status-pending">○</span><span><strong>Live staging services</strong><small>Requires owner setup of Supabase, Render, Vercel, and GitHub environment secrets.</small></span><b>SETUP PENDING</b></div></div>
+          <p class="boundary-note"><strong>Not included:</strong> payment collection or processing. The app records reservations, cancellations, and fulfillment only. For external service setup and acceptance steps, see the <a href="https://github.com/Mikean0524/Deadstock-Management-Stock/blob/main/docs/deployment-runbook.md" target="_blank" rel="noreferrer">staging deployment runbook</a>.</p>
+        </section>
+        <div class="article-end"><span>DEADSTOCK MANAGEMENT SYSTEM</span><a href="#home">Back to top ↑</a></div>
+      </article>
+    </main>
+
+    <aside class="toc"><span class="toc-title">ON THIS PAGE</span><a href="#problem">Project overview</a><a href="#features">Capabilities</a><a href="#architecture">Architecture</a><a href="#workflow">Workflow</a><a href="#technology">Technology</a><a href="#run">Run locally</a><a href="#diagrams">Diagrams</a><a href="#team">Team</a><a href="#scope">Scope &amp; status</a><div class="toc-note"><span class="status-dot"></span> Prototype scope<br><small>Reservations · no payments</small></div></aside>
+  </div>
+
+  <footer class="footer"><div class="footer-inner"><span><b>Deadstock</b> · Software Engineering Prototype</span><span>Built with React, Express, PostgreSQL, and a focus on accountable stock recovery.</span><a href="https://github.com/Mikean0524/Deadstock-Management-Stock" target="_blank" rel="noreferrer">Source repository ↗</a></div></footer>
+  <script src="app.js"></script>
+</body>
+</html>

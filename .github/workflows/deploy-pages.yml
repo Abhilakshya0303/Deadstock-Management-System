@@ -27,6 +27,8 @@ jobs:
           cp -R site/. _site/
           cp docs/Diagrams/Activity_Diagram.jpeg _site/assets/activity-diagram.jpeg
           cp docs/Diagrams/er_diagram.png _site/assets/er-diagram.png
+          cp docs/Diagrams/collaboration_diagram.png _site/assets/collaboration-diagram.png
+          cp docs/Diagrams/deployment_diagram.png _site/assets/deployment-diagram.png
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
