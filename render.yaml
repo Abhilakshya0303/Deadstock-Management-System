@@ -6,7 +6,7 @@ services:
     region: singapore
     branch: feature/supabase-backend-staging
     rootDir: code/backend
-    buildCommand: npm ci && npm run db:generate && npm run build
+    buildCommand: npm ci --include=dev && npm run db:generate && npm run build
     startCommand: npm start
     healthCheckPath: /api/ready
     envVars:
