@@ -39,4 +39,6 @@ Then run `npx prisma migrate status` and confirm all migrations are applied, fol
 
 ## Boundaries still to verify
 
-The Express API has a Render Blueprint but is not deployed yet. Its runtime database role, private Storage upload/signed URL flow, real staging integration tests, CORS/HTTPS, and admin provisioning require backend credentials and a hosting target. Production startup checks both the database and private proof bucket before listening; `/api/ready` checks them while running. The server handles Render's `SIGTERM` shutdown by closing HTTP connections and disconnecting Prisma.
+The API and frontend have since been deployed. The recorded live workflow includes account registration/sign-in, private proof upload, regulated-item manual review and approval, verified listing publication, buyer reservation, and vendor confirmation/fulfillment. Production cancellation/restock and metrics were not manually repeated; backup/restore rehearsal remains outstanding. The browser-only registration validation also needs a manual interaction check. Production startup checks the database and private proof bucket before listening; `/api/ready` checks them while running, and the server handles Render's `SIGTERM` shutdown by closing HTTP connections and disconnecting Prisma.
+
+The repository includes a Render API Blueprint, Vercel SPA routing, and a gated staging release workflow. See [deployment-runbook.md](deployment-runbook.md) for service configuration and maintenance steps. Never store service credentials in Git.

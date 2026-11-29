@@ -1,3 +1,5 @@
+import { apiUrl } from "../../lib/api";
+
 export type RuleResult = "PASS" | "REJECT" | "MANUAL_REVIEW";
 export type VerificationStatus = "PENDING" | "RULE_CHECK" | "PASS" | "REJECT" | "MANUAL_REVIEW" | "VERIFIED";
 export type OrderStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "FULFILLED";
@@ -46,10 +48,16 @@ export interface OrderRecord {
   items: { id: string; quantity: number; unit_price: string | number; product_name_snapshot: string; listing_title_snapshot: string }[];
 }
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000";
+export interface AdminMetrics {
+  pendingReviews: number;
+  averageReviewHours: number | null;
+  publishedListings: number;
+  orders: { pending: number; confirmed: number; cancelled: number; fulfilled: number };
+  exceptions: { rejectedVerifications: number; cancelledOrders: number };
+}
 
 async function request<T>(path: string, token?: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
+  const response = await fetch(apiUrl(path), {
     ...options,
     headers: { ...(options?.body instanceof FormData ? {} : { "Content-Type": "application/json" }), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options?.headers }
   });
@@ -59,6 +67,7 @@ async function request<T>(path: string, token?: string, options?: RequestInit): 
 }
 
 export const person3Api = {
+  getAdminMetrics: (token: string) => request<AdminMetrics>("/api/verification/admin/metrics", token),
   getAdminQueue: (token: string) => request<VerificationRecord[]>("/api/verification/admin/queue", token),
   reviewVerification: (verificationId: string, decision: "APPROVE" | "REJECT", reason: string, token: string) =>
     request<VerificationRecord>(`/api/verification/${verificationId}/review`, token, { method: "PATCH", body: JSON.stringify({ decision, reason }) }),
@@ -66,6 +75,7 @@ export const person3Api = {
     const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== "").map(([key, value]) => [key, String(value)]));
     return request<Page<MarketplaceListing>>(`/api/listings/marketplace?${query}`);
   },
+  getListing: (listingId: string) => request<MarketplaceListing>(`/api/listings/${listingId}`),
   getMyListings: (token: string) => request<MarketplaceListing[]>("/api/listings/mine", token),
   getEligibleInventory: (token: string) => request<EligibleInventory[]>("/api/listings/eligible-inventory", token),
   createListing: (input: { inventoryId: string; title: string; description: string; price: number; quantity: number }, token: string) =>

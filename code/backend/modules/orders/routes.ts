@@ -111,9 +111,14 @@ orderRouter.patch("/:orderId/fulfill", requireAuth, requireRole("VENDOR"), async
       const result = await tx.order.updateMany({ where: { id: order.id, vendor_id: req.user!.id, status: "CONFIRMED" }, data: { status: "FULFILLED", fulfilled_at: new Date() } });
       if (result.count !== 1) return false;
       for (const item of order.items) {
-        const listing = await tx.listing.findUnique({ where: { id: item.listing_id }, select: { inventory_id: true } });
+        const listing = await tx.listing.findUnique({ where: { id: item.listing_id }, select: { id: true, inventory_id: true, quantity: true, listing_status: true } });
         if (!listing) throw new OrderServiceError(409, "The original listing is unavailable; fulfillment needs review");
         await tx.stockMovement.create({ data: { inventory_id: listing.inventory_id, listing_id: item.listing_id, order_id: order.id, actor_id: req.user!.id, movement_type: "FULFILLED", quantity_delta: 0, reason: "Previously reserved stock fulfilled; available quantities were reduced at reservation" } });
+        const remainingReservations = await tx.orderItem.count({ where: { listing_id: listing.id, order: { is: { status: { in: ["PENDING", "CONFIRMED"] } } } } });
+        if (listing.listing_status === "PUBLISHED" && listing.quantity === 0 && remainingReservations === 0) {
+          const sold = await tx.listing.updateMany({ where: { id: listing.id, listing_status: "PUBLISHED", quantity: 0 }, data: { listing_status: "SOLD" } });
+          if (sold.count === 1) await tx.auditLog.create({ data: { actor_id: req.user!.id, action: "LISTING_SOLD", entity_type: "listing", entity_id: listing.id, before: { listingStatus: "PUBLISHED", quantity: 0 }, after: { listingStatus: "SOLD", fulfilledOrderId: order.id }, request_id: req.requestId ?? null } });
+        }
       }
       await tx.auditLog.create({ data: { actor_id: req.user!.id, action: "ORDER_FULFILLED", entity_type: "order", entity_id: order.id, before: { status: "CONFIRMED" }, after: { status: "FULFILLED" }, request_id: req.requestId ?? null } });
       return true;

@@ -25,7 +25,7 @@ The app expects the backend (`npm run dev` from `code/backend`, see the root REA
 - **Inventory** (`src/pages/InventoryPage.tsx`, `src/features/inventory/`): Add Inventory form (`POST /api/inventory`) and Inventory table (`GET /api/inventory`) with delete (`DELETE /api/inventory/:id`); dashboard aging/deadstock counts use the dedicated `GET /api/inventory/aging` and `GET /api/inventory/deadstock` endpoints.
 - **Status badges**: `ACTIVE` / `AGING` / `DEADSTOCK_FLAGGED` / `SUBMITTED_FOR_VERIFICATION` rendered via `StatusBadge`, driven by the backend-computed `status` field (see `src/features/inventory/status.ts` for the label/tone mapping).
 - **Reusable UI components** (`src/components/ui/`): `Card`, `Button`, `TextField`, `Select`, `StatusBadge`.
-- **Person 3's pages mounted**: `AdminReviewPage` (`/admin`, ADMIN-only) and `BuyerMarketplacePage` (`/marketplace`, public) from `src/features/person3/` are wired into the shared router as invited by their README note. Their internals (mock data → live API) remain Person 3's to finish.
+- **Person 3's marketplace and verification flows**: `AdminReviewPage` (`/admin`, ADMIN-only), `BuyerMarketplacePage` (`/marketplace`), `VendorListingsPage`, and `OrdersPage` are mounted in the shared router and call the Person 3 API client. Buyer orders reserve stock; the prototype does not collect payment.
 - **Tests** (Vitest + React Testing Library): `status.test.ts` (status→label/tone mapping) and `InventoryTable.test.tsx` (renders rows/badges, empty state, disables delete for in-flight verification, delete callback).
 
 ## API contract this frontend relies on

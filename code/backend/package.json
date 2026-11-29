@@ -16,7 +16,8 @@
     "db:baseline:supabase:indexes": "prisma migrate resolve --applied 20261128010000_foreign_key_indexes",
     "db:baseline:supabase:security": "prisma migrate resolve --applied 20261128020000_revoke_data_api_access",
     "db:seed": "tsx prisma/seed.ts",
-    "db:provision-admin": "tsx prisma/provision-admin.ts"
+    "db:provision-admin": "tsx prisma/provision-admin.ts",
+    "storage:cleanup-orphans": "tsx scripts/cleanup-orphan-proofs.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
