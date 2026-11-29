@@ -30,14 +30,14 @@ export function LoginPage() {
 
   function handleQuickFill(role: 'vendor' | 'admin' | 'buyer') {
     if (role === 'vendor') {
-      setEmail('vendor@example.com')
-      setPassword('Vendor123!')
+      setEmail('deadstock.demo.vendor.20261129@example.com')
+      setPassword('DfLQmo44Axj2kJLnb7wZRfNHtV1dZNweccMFLR5waA7!')
     } else if (role === 'admin') {
-      setEmail('admin@example.com')
-      setPassword('Admin123!')
+      setEmail('deadstock.demo.admin.20261129@example.com')
+      setPassword('8T6MSoZzJesF8Zcv86bGzXF6fwAvFiqHmdTbo24UDeU97iy3aA7!')
     } else {
-      setEmail('buyer@example.com')
-      setPassword('Buyer123!')
+      setEmail('deadstock.demo.buyer.20261129@example.com')
+      setPassword('Zx5A1bt78HZDStxuGAC7NoakQvWKfmdSPSIGiySnaA7!')
     }
   }
 
