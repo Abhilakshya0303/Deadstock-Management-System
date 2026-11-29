@@ -20,6 +20,7 @@ jobs:
         working-directory: code/backend
     steps:
       - name: Require an intentional release from main
+        working-directory: .
         env:
           RELEASE_REF: ${{ github.ref }}
           RELEASE_CONFIRMATION: ${{ github.event.inputs.confirmation }}
