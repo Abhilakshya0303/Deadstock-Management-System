@@ -53,11 +53,15 @@ export function RegisterPage() {
         <TextField
           label="Password"
           type="password"
-          minLength={8}
+          minLength={12}
+          maxLength={200}
+          pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{12,200}"
+          title="Use 12 to 200 characters, including an uppercase letter, a lowercase letter, and a number."
           value={form.password}
           onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
           required
         />
+        <p className="-mt-3 text-xs text-slate-500">Use at least 12 characters with an uppercase letter, a lowercase letter, and a number.</p>
         <Select
           label="I am a"
           value={form.role}
