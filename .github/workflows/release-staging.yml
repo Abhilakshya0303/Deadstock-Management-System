@@ -21,9 +21,10 @@ jobs:
     steps:
       - name: Require an intentional release from main
         env:
+          RELEASE_REF: ${{ github.ref }}
           RELEASE_CONFIRMATION: ${{ github.event.inputs.confirmation }}
         run: |
-          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+          if [ "$RELEASE_REF" != "refs/heads/main" ]; then
             echo "Staging releases must run from main."
             exit 1
           fi
