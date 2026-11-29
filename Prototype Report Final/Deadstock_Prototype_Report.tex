@@ -1,0 +1,260 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[left=25mm,right=25mm,top=22mm,bottom=20mm]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\definecolor{boxblue}{RGB}{209,224,247}
+\definecolor{boxteal}{RGB}{204,235,232}
+\definecolor{boxorange}{RGB}{253,231,193}
+\definecolor{boxgreen}{RGB}{213,240,209}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+\graphicspath{{Deadstock_Prototype_Report_figures/}}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+{\large UCS503 -- Software Engineering Project}\\[2pt]
+{\large Academic Year 2026--2027}\\[28pt]
+
+{\Huge\bfseries Deadstock Management}\\[8pt]
+{\Large\itshape Verified Recovery of Slow-Moving Retail Inventory}\\[6pt]
+{\large Inventory Lifecycle Tracking, Rule-Based Verification and a Verified Marketplace}\\[32pt]
+
+{\large\bfseries Submitted by:}\\[8pt]
+1024030455 \quad Aryan Gupta\\
+1024030445 \quad Abhilakshya Puri\\
+1024030451 \quad Farhan Kansal\\[6pt]
+B.E., Computer Science \& Engineering\\[28pt]
+
+{\large\bfseries Submitted to:}\\[6pt]
+Dr. Jeelani Asif\\
+Department of Computer Science and Engineering\\[32pt]
+
+\vfill
+{\bfseries Mid-Semester Prototype Report}\\
+Computer Science and Engineering Department\\
+Thapar Institute of Engineering and Technology, Patiala\\[4pt]
+November 2026
+\end{titlepage}
+
+% ---------------------------------------------------------------
+\tableofcontents
+
+% ---------------------------------------------------------------
+\chapter{Introduction}
+\section{Background and Context}
+Retail vendors routinely accumulate slow-moving and unsold inventory, known as deadstock. It still holds resale value
+but has no trusted route back into the market. The team's proposal estimated that 20 to 30 percent of retail inventory
+value sits idle each year. Vendors usually track stock by hand and notice an item has become deadstock only after the
+fact. Buyers also have no independent way to trust a resale listing without proof of its condition, quantity and
+authenticity.
+
+\subsection{Problem Statement}
+Existing resale channels either need fully manual listing and vetting, which does not scale, or publish listings with no
+verification, which buyers cannot trust. Neither approach flags ageing stock automatically, and neither routes regulated
+categories (medical, pharmaceutical, food, alcohol and tobacco) through a separate compliance path before publishing.
+The Deadstock Management System closes this gap with an automated pipeline. It recalculates lifecycle status from dates,
+checks every submission against a deterministic rule engine before it can publish, and sends regulated categories to a
+review queue instead of an automatic pass.
+
+\section{Project Objectives}
+The prototype's objectives are:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Automated lifecycle detection.} Recalculate inventory status (Active, Aging, Deadstock-Flagged) from purchase and expiry dates on every read, without manual bookkeeping or scheduled jobs.
+  \item \textbf{Deterministic verification.} Run seven explicit checks on each submission, so every pass, rejection or escalation can be traced to a named rule.
+  \item \textbf{Verified marketplace gate.} Publish a listing only when its verification status is VERIFIED.
+  \item \textbf{Continuous quality assurance.} Run backend and frontend tests and the type and build checks on every push.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\chapter{Methodology and Design}
+\section{System Architecture}
+\subsection{High-Level Design}
+The system uses a three-tier architecture: a React client portal, an Express API that routes requests to the lifecycle
+and verification engines, and a PostgreSQL store accessed through Prisma. Figure~\ref{fig:arch} shows the layout. In the
+prototype, the store runs in memory, so the demo works without a database.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  tier/.style={draw, rounded corners, minimum width=3.9cm, minimum height=1.1cm, align=center, font=\small}
+]
+\node[tier, fill=boxblue] (c) {\textbf{Client Web Portal}\\React, Vite, Tailwind};
+\node[tier, fill=boxteal, right=0.9cm of c] (a) {\textbf{API Gateway}\\Express, JWT, Zod};
+\node[tier, fill=boxorange, right=0.9cm of a] (r) {\textbf{Rule Engines}\\Lifecycle + 7 checks};
+\node[tier, fill=boxteal, below=1.0cm of c] (l) {\textbf{Inventory Lifecycle}\\dates to Active / Aging / Flagged};
+\node[tier, fill=boxgreen, below=1.0cm of r] (d) {\textbf{PostgreSQL via Prisma}\\demo mode: in-memory store};
+\draw[-{Stealth}] (c) -- (a);
+\draw[-{Stealth}] (a) -- (r);
+\draw[-{Stealth}] (a) -- (l);
+\draw[-{Stealth}] (r) -- (d);
+\end{tikzpicture}
+\caption{Prototype three-tier architecture.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Technical Stack}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Backend:} Node.js, Express.js REST API, JWT authentication, bcrypt password hashing, Zod validation.
+  \item \textbf{Persistence:} PostgreSQL through Prisma ORM, with an in-memory store for the prototype demo.
+  \item \textbf{Frontend:} React 18, Vite, TypeScript, Tailwind CSS, React Router and TanStack Query.
+  \item \textbf{Testing and CI:} Vitest, Supertest, React Testing Library and GitHub Actions.
+\end{itemize}
+
+\section{Implementation Details}
+\subsection{Module 1: Inventory Lifecycle Automation}
+Each inventory read recalculates status from dates. An item is flagged \texttt{DEADSTOCK\_FLAGGED} once its age passes a
+configured threshold or its expiry date has passed. It is \texttt{AGING} once it passes an earlier threshold, and otherwise
+\texttt{ACTIVE}. Both thresholds come from configuration, so no background job is needed.
+
+\subsection{Module 2: Verification Rule Engine and Marketplace Gate}
+The engine runs seven checks: product name, category, quantity, condition, proof, deadstock eligibility and
+regulated-category membership. A failure on any of the first six rejects the submission. Passing those six but falling in
+a regulated category sends the item to manual review. Only a VERIFIED record can publish a listing.
+Figure~\ref{fig:loop} shows the recovery loop.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  step/.style={draw, rounded corners, minimum width=3.9cm, minimum height=0.95cm, align=center, font=\small}
+]
+\node[step, fill=boxblue] (s1) {1. Record stock};
+\node[step, fill=boxblue, right=0.8cm of s1] (s2) {2. Age and flag};
+\node[step, fill=boxblue, right=0.8cm of s2] (s3) {3. Submit proof};
+\node[step, fill=boxteal, below=0.9cm of s3] (s4) {4. Rule engine};
+\node[step, fill=boxteal, left=0.8cm of s4] (s5) {5. Admin review (regulated)};
+\node[step, fill=boxteal, left=0.8cm of s5] (s6) {6. Verified listing};
+\draw[-{Stealth}] (s1) -- (s2);
+\draw[-{Stealth}] (s2) -- (s3);
+\draw[-{Stealth}] (s3) -- (s4);
+\draw[-{Stealth}] (s4) -- (s5);
+\draw[-{Stealth}] (s5) -- (s6);
+\end{tikzpicture}
+\caption{Recovery loop from stock entry to listing.}
+\label{fig:loop}
+\end{figure}
+
+% ---------------------------------------------------------------
+\chapter{Results and Evaluation}
+\section{Testing Methodology}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Unit testing:} the aging and deadstock calculation, the rule engine, the listing policy and token handling.
+  \item \textbf{Integration testing:} REST endpoints for authentication, inventory, verification and listings, run against the Express app.
+  \item \textbf{Frontend testing:} component and API client tests for the inventory, admin review and configuration screens.
+  \item \textbf{Staging tests:} PostgreSQL integration tests, gated by credentials, that run in CI when a database is configured.
+\end{itemize}
+
+\section{Performance Metrics}
+Table~\ref{tab:metrics} compares the validation targets with the results recorded in the repository on 28 November 2026.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{L{4.6cm} L{2.4cm} L{5.6cm} L{2.0cm}}
+\toprule
+\textbf{Evaluation metric} & \textbf{Target} & \textbf{Achieved (prototype)} & \textbf{Status} \\
+\midrule
+Backend automated tests & All pass & 44 passed; 4 gated integration tests skipped locally & Met \\
+Frontend automated tests & All pass & Passing & Met \\
+Typecheck and production build & No errors & Passed for backend and frontend & Met \\
+Verification checks per submission & 7 & 7 & Met \\
+Regulated items routed to manual review & 100\% & Enforced and covered by a test & Met \\
+Live HTTPS deployment & Working & Not yet live & Pending \\
+\bottomrule
+\end{tabular}
+\caption{Prototype validation results.}
+\label{tab:metrics}
+\end{table}
+
+\section{Demonstration}
+Figure~\ref{fig:login} shows the sign-in screen and the vendor inventory list. Figure~\ref{fig:dash} shows the vendor
+dashboard and the buyer marketplace.
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\includegraphics[width=\linewidth]{login.png}
+\caption{Sign-in screen with role-based accounts.}
+\label{fig:login}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\includegraphics[width=\linewidth]{inventory.png}
+\caption{Vendor inventory with lifecycle badges.}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\includegraphics[width=\linewidth]{dashboard.png}
+\caption{Vendor dashboard.}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+\centering
+\includegraphics[width=\linewidth]{marketplace.png}
+\caption{Buyer marketplace of verified listings.}
+\label{fig:dash}
+\end{minipage}
+\end{figure}
+
+\section{Analysis}
+The prototype meets its evaluation targets for this stage. The rule engine sends each regulated submission to manual
+review and does not pass it automatically. The lifecycle engine reclassifies aged stock without any manual trigger. The
+main engineering challenge was keeping three separately built modules (authentication, inventory, and verification and
+listings) aligned on one data contract. The team solved this by agreeing on the shared Prisma model and the enum values
+in writing before the modules were built in parallel.
+
+% ---------------------------------------------------------------
+\chapter{Conclusion}
+\section{Summary of Work}
+In this stage the team completed the system modelling (use case, data flow and entity diagrams) and built a working
+full-stack prototype. The prototype demonstrates automated lifecycle tracking, rule-based verification with
+regulated-category escalation, and a buyer-facing marketplace of verified listings. All of this runs against a live
+Express API and a React frontend.
+
+\section{Key Findings}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Deterministic rules are enough for an MVP.} Every regulated submission in testing went to manual review.
+  \item \textbf{Date-driven lifecycle removes bookkeeping.} Recalculating status on every read needs no scheduled job.
+  \item \textbf{A shared contract prevents integration rework.} Agreeing the Prisma fields before the modules were built avoided conflicts.
+\end{itemize}
+
+\section{Future Work}
+\begin{itemize}[leftmargin=*]
+  \item Persistent PostgreSQL and Supabase storage, with real object storage for proof files, replacing the in-memory store.
+  \item Reserving the purchase and transaction flow as a data store in the Level 1 DFD.
+  \item Buyer ratings and feedback, plus time-to-listing and recovery-rate metrics.
+  \item A staged deployment target added to the existing CI pipeline.
+\end{itemize}
+
+\section{Final Remarks}
+Deadstock Management offers a practical, rule-based way to recover value from retail deadstock. Each listing carries a
+checked record before a buyer sees it, and the approach does not depend on machine-learning research.
+
+% ---------------------------------------------------------------
+\begin{thebibliography}{9}
+\bibitem{prisma} Prisma Data Platform, ``Prisma ORM Documentation,'' \url{https://www.prisma.io/docs}, 2026.
+\bibitem{express} OpenJS Foundation, ``Express.js Guide,'' \url{https://expressjs.com}, 2026.
+\bibitem{jwt} M. Jones, J. Bradley, and N. Sakimura, ``RFC 7519: JSON Web Token (JWT),'' IETF, 2015.
+\bibitem{proposal} Deadstock Management Team, ``Deadstock Management System: Project Proposal,'' Thapar Institute of Engineering and Technology, UCS503P, 2026.
+\end{thebibliography}
+
+\end{document}
