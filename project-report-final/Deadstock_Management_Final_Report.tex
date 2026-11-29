@@ -1,0 +1,273 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=25mm,right=25mm,top=22mm,bottom=20mm]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\definecolor{boxblue}{RGB}{209,224,247}
+\definecolor{boxteal}{RGB}{204,235,232}
+\definecolor{boxorange}{RGB}{253,231,193}
+
+\pagestyle{plain}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+\begin{center}
+{\LARGE\bfseries Deadstock Management: Final Project Report}\\[4pt]
+{\large\bfseries Verified Recovery of Slow-Moving Retail Inventory}\\[8pt]
+{\large Project Report for UCS503P}\\[6pt]
+Submitted to: Jeelani Asif\\
+Thapar Institute of Engineering and Technology\\[8pt]
+Abhilakshya Puri (1024030445), Frontend and UX\\
+Aryan Gupta (1024030455), Backend, Database and Security\\
+Farhan Kansal (1024030451), Verification, Admin and Release\\[6pt]
+November 29, 2026
+\end{center}
+
+% ---------------------------------------------------------------
+\section{Higher-order goal}
+Deadstock is inventory that remains usable but has stopped selling. It ties up cash, takes up storage and loses value
+through expiry or obsolescence. Deadstock Management is a web application that helps a vendor recover that value
+through a controlled marketplace. Items are checked before they are offered for sale, so buyers only see stock that is
+genuinely eligible, and every decision can be traced.
+
+% ---------------------------------------------------------------
+\section{Problem statement}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Late visibility.} Stores notice slow stock at stock-count time, when discounts or write-offs are already needed.
+  \item \textbf{No evidence trail.} Condition and age records are informal, so recovery decisions are hard to justify.
+  \item \textbf{Unchecked listings.} Items can be offered without a check that they are deadstock and eligible to sell.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Proposed solution}
+The system covers the full recovery loop, shown in Figure~\ref{fig:workflow}. Ageing is calculated on the server. Proof
+is submitted for flagged items and checked by a deterministic rule engine. Regulated categories (MEDICAL,
+PHARMACEUTICAL, FOOD, ALCOHOL, TOBACCO) go to an administrator. Only verified, available stock appears in the
+marketplace, and buyer orders reserve stock inside a database transaction.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  step/.style={draw, rounded corners, minimum width=3.3cm, minimum height=1.1cm, align=center, font=\small}
+]
+\node[step, fill=boxblue] (s1) {\textbf{1. Record stock}\\vendor adds items};
+\node[step, fill=boxblue, right=0.6cm of s1] (s2) {\textbf{2. Age and flag}\\server sets lifecycle};
+\node[step, fill=boxblue, right=0.6cm of s2] (s3) {\textbf{3. Submit proof}\\private upload};
+\node[step, fill=boxblue, right=0.6cm of s3] (s4) {\textbf{4. Rule engine}\\PASS / REJECT / REVIEW};
+\node[step, fill=boxteal, below=0.9cm of s4] (s5) {\textbf{5. Admin review}\\regulated items only};
+\node[step, fill=boxteal, left=0.6cm of s5] (s6) {\textbf{6. Verified listing}\\published, in stock};
+\node[step, fill=boxteal, left=0.6cm of s6] (s7) {\textbf{7. Buyer reserves}\\transactional, no oversell};
+\node[step, fill=boxteal, left=0.6cm of s7] (s8) {\textbf{8. Vendor fulfils}\\listing becomes SOLD};
+\draw[-{Stealth}] (s1) -- (s2);
+\draw[-{Stealth}] (s2) -- (s3);
+\draw[-{Stealth}] (s3) -- (s4);
+\draw[-{Stealth}] (s4) -- (s5);
+\draw[-{Stealth}] (s5) -- (s6);
+\draw[-{Stealth}] (s6) -- (s7);
+\draw[-{Stealth}] (s7) -- (s8);
+\end{tikzpicture}
+\caption{Recovery workflow from stock entry to fulfilment.}
+\label{fig:workflow}
+\end{figure}
+
+% ---------------------------------------------------------------
+\section{Solution approach}
+\subsection{Architecture}
+The application is a modular monolith in three tiers, shown in Figure~\ref{fig:arch}. The frontend and backend are kept
+in separate folders and share one REST contract. The API issues signed tokens and checks the caller's role and
+ownership on every request. Proof files live in a private bucket and are viewed only through short-lived signed URLs.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  tier/.style={draw, rounded corners, minimum width=3.6cm, minimum height=1.3cm, align=center, font=\small}
+]
+\node[tier, fill=boxblue] (c) {\textbf{Client tier}\\React, Vite, Tailwind};
+\node[tier, fill=boxteal, right=1.2cm of c] (a) {\textbf{API tier}\\Express, TypeScript, Zod};
+\node[tier, fill=boxteal, right=1.2cm of a] (d) {\textbf{Data tier}\\PostgreSQL via Prisma};
+\node[tier, fill=boxorange, below=0.9cm of d] (p) {\textbf{Proof storage}\\private bucket, signed URLs};
+\draw[-{Stealth}] (c) -- (a);
+\draw[-{Stealth}] (a) -- (d);
+\draw[-{Stealth}] (a.south east) -- (p.west);
+\end{tikzpicture}
+\caption{Three-tier architecture with private proof storage.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Inventory lifecycle}
+Each item moves between ACTIVE, AGING and DEADSTOCK\_FLAGGED based on its purchase and expiry dates. An item past its
+expiry date is flagged at once. Clients cannot set these states directly. Changing an item's material facts after
+verification removes its approval and unpublishes its listing.
+
+\subsection{Verification rules}
+Seven checks run on each submission. Six are mandatory: product name, category, quantity, condition, proof, and
+deadstock eligibility. Any failure gives REJECT. The seventh check flags regulated categories, which gives
+MANUAL\_REVIEW. When every check passes, the result is PASS. Each outcome is stored with its individual checks, and
+administrator decisions must include a reason.
+
+% ---------------------------------------------------------------
+\section{Evaluation and results}
+The results below are from the team's validation notes dated 28 November 2026. Items that depend on a live database are
+reported separately.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{L{4.4cm} L{3.9cm} L{5.4cm}}
+\toprule
+\textbf{Measure} & \textbf{Target} & \textbf{Result} \\
+\midrule
+Backend automated tests & All pass & 44 passed; 4 PostgreSQL integration tests gated and skipped locally \\
+Frontend automated tests & All pass & Passing in the release checklist run \\
+Typecheck and production build & No errors & Passed for backend and frontend \\
+Prisma schema & Valid & Validated; Prisma Client 6.19.3 generated \\
+Stock flow on PostgreSQL & Migrations and stock flow & Validated on a local PostgreSQL instance \\
+Persistence across restart & Data survives restart & Not yet verified on hosted services \\
+Live HTTPS deployment & Working with health checks & Pending; configuration prepared \\
+\bottomrule
+\end{tabular}
+\caption{Validation results.}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{Team workstreams}\label{sec:team}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Abhilakshya Puri:} frontend and UX; login, vendor, admin and buyer screens; frontend tests and build.
+  \item \textbf{Aryan Gupta:} backend, database and security; authentication, inventory, Prisma schema and migrations,
+        environment checks and backend tests.
+  \item \textbf{Farhan Kansal:} verification, admin and release; proof pipeline, rule engine, listings, marketplace,
+        integration tests, and CI and deployment documentation.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Scalability and deployment}
+The frontend is separate from the API, so the API can be hosted and scaled on its own. The API refuses to start in
+production without a persistent database and a strong token secret. The in-memory demo store is disabled in production.
+Deployment targets are Render for the API, Vercel for the frontend and Supabase for the database and storage. These are
+configured but not yet live.
+
+% ---------------------------------------------------------------
+\section{Delivery approach and scope}
+The project ran as five phases over 16 weeks, from 3 August to 20 November 2026, with a weekly review. Work was split into
+the three workstreams in Section~\ref{sec:team}. Each change went through a feature branch, a review by an affected
+owner, and the automated checks in CI before it was merged. Table~\ref{tab:scope} shows what was delivered and what
+remains.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{L{11.4cm} L{4.6cm}}
+\toprule
+\textbf{Scope item} & \textbf{Status} \\
+\midrule
+Authentication with VENDOR, BUYER and ADMIN roles, and session checks & Delivered \\
+Inventory CRUD with server-side ageing and deadstock flags & Delivered \\
+Verification rule engine with MANUAL\_REVIEW for regulated categories & Delivered \\
+Verified-only listing guard and public marketplace search & Delivered \\
+Persistent order reservations with transactional stock updates & Delivered; live concurrency test pending \\
+Private proof upload with signed viewing URLs & Delivered in code; live storage check pending \\
+Hosted deployment on Render, Vercel and Supabase & Configured; not yet live \\
+Payment collection & Out of scope for this version \\
+\bottomrule
+\end{tabular}
+\caption{Scope and delivery status.}
+\label{tab:scope}
+\end{table}
+
+Table~\ref{tab:risks} lists the main risks, with the mitigation used in the current version.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{L{5.5cm} L{10.5cm}}
+\toprule
+\textbf{Risk} & \textbf{Mitigation in the current version} \\
+\midrule
+Unauthorised access to another vendor's stock & Ownership checks on every read and write; identity taken from the token \\
+Stock oversold under concurrent orders & Order creation and stock reservation in one transaction, with idempotency keys \\
+Proof files exposed publicly & Private bucket, signed URLs, and no public Data API access to application tables \\
+Production started with weak configuration & Startup fails without a persistent database or a strong token secret \\
+Hosted services unavailable on demo day & Local demo mode and recorded walkthrough as a fallback \\
+\bottomrule
+\end{tabular}
+\caption{Main risks and mitigations.}
+\label{tab:risks}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{UML diagrams, Gantt chart and test cases}
+\begin{table}[h]
+\centering
+\begin{tabular}{L{4.4cm} L{9.6cm}}
+\toprule
+\textbf{Item} & \textbf{File in the repository} \\
+\midrule
+Use case diagram & docs/Diagrams/Deadstock\_user\_case\_dia.jpg \\
+Activity diagram & docs/Diagrams/Activity\_Diagram.jpeg \\
+Class diagram & docs/Diagrams/class\_diagram.png \\
+Sequence diagram & docs/Diagrams/sequence\_diagram.png \\
+Deployment diagram & docs/Diagrams/deployment\_diagram.png \\
+ER diagram & docs/Diagrams/er\_diagram.jpeg \\
+Data flow diagrams (Levels 0, 1 and 2) & docs/Diagrams/Deadstock\_DFD\_Level\_0.jpg, Deadstock\_DFD\_Level\_1.jpg, Deadstock\_DFD\_Level2.jpg \\
+Gantt chart & docs/Deadstock\_Gantt\_Chart.xlsx \\
+Test cases & Summarised in Table~\ref{tab:tests}; test files in code/backend and code/frontend \\
+\bottomrule
+\end{tabular}
+\caption{Project diagrams, schedule and test cases, with their locations in the repository.}
+\label{tab:diagrams}
+\end{table}
+
+Table~\ref{tab:tests} lists representative automated test cases by module, taken from the test files in the repository.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{L{3.4cm} L{11.6cm}}
+\toprule
+\textbf{Module} & \textbf{Representative test cases} \\
+\midrule
+Auth and tokens & Creates and verifies a signed token; rejects a token signed with another secret; rejects malformed tokens \\
+Configuration & Rejects a missing database and a weak token secret; requires an HTTPS frontend origin; limits production token lifetime \\
+Inventory ageing & Fresh items stay active; older items become aging; expired items are flagged as deadstock \\
+Inventory integrity & Rejects forged lifecycle status; invalidates approval and publication when verified inventory changes; rejects admin inventory mutation \\
+Verification rules & Complete eligible item passes; missing proof is rejected; regulated category goes to manual review \\
+Proof storage & Accepts allowed file types only when the file signature matches; rejects empty or oversized files; rejects a public or missing bucket \\
+Verification routes & Automatically verifies a complete non-regulated submission; rejects a client-supplied proof URL; only an admin can approve regulated stock \\
+Listings & Verified item within available quantity is allowed; no publication beyond available stock; withdrawn listings cannot be published \\
+Orders & Requires an idempotency key; identical retries return the prior order; cancellation releases stock exactly once; vendor metrics count fulfilled orders only \\
+Frontend & Inventory table and intake form behaviour; admin review requires a reason before approval; API URL rules for development and production \\
+Staging integration & Proof upload and access control; verified publication; RLS enabled on every application table; last unit reserved once \\
+\bottomrule
+\end{tabular}
+\caption{Automated test cases by module. Integration tests run in CI against a PostgreSQL service.}
+\label{tab:tests}
+\end{table}
+
+% ---------------------------------------------------------------
+\section{Risks, limitations and future work}
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \textbf{Live acceptance.} The hosted services need to be checked end to end, including restart persistence.
+  \item \textbf{Payments.} Orders are reservations only. Payment collection is not implemented.
+  \item \textbf{Buyer ratings.} No rating feature was found in the current code.
+  \item \textbf{Future work.} AI-based demand forecasting, automated reorder and markdown rules, and barcode or RFID input.
+\end{itemize}
+
+% ---------------------------------------------------------------
+\section{Summary}
+Deadstock Management makes stock recovery controlled and traceable. Ageing is calculated on the server, each verification
+result is explained rule by rule, regulated items go to an administrator, and only verified, available stock can be
+bought. The backend and frontend test suites pass. Live deployment and the items in the previous section remain.
+
+\end{document}
